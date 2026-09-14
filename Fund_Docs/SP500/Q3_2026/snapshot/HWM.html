@@ -1,0 +1,661 @@
+<title>HWM Fund Snapshot</title>
+<style>
+  .viz-root {
+    color-scheme: light;
+    --surface-1:      #fcfcfb;
+    --page-plane:     #f9f9f7;
+    --text-primary:   #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted:     #898781;
+    --gridline:       #e1e0d9;
+    --baseline:       #c3c2b7;
+    --border:         rgba(11,11,11,0.10);
+    --series-1:       #2a78d6; /* revenue */
+    --series-2:       #eb6834; /* net income */
+    --series-3:       #1baf7a; /* operating income */
+    --series-4:       #eda100; /* operating cash flow */
+    --status-critical:#d03b3b; /* negative-value indicator, not a series color */
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--page-plane);
+    color: var(--text-primary);
+    min-height: 100vh;
+    box-sizing: border-box;
+    padding: 28px 20px 40px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) .viz-root {
+      color-scheme: dark;
+      --surface-1:      #1a1a19;
+      --page-plane:     #0d0d0d;
+      --text-primary:   #ffffff;
+      --text-secondary: #c3c2b7;
+      --text-muted:     #898781;
+      --gridline:       #2c2c2a;
+      --baseline:       #383835;
+      --border:         rgba(255,255,255,0.10);
+      --series-1:       #3987e5;
+      --series-2:       #d95926;
+      --series-3:       #199e70;
+      --series-4:       #c98500;
+      --status-critical:#e66767;
+    }
+  }
+  :root[data-theme="dark"] .viz-root {
+    color-scheme: dark;
+    --surface-1:      #1a1a19;
+    --page-plane:     #0d0d0d;
+    --text-primary:   #ffffff;
+    --text-secondary: #c3c2b7;
+    --text-muted:     #898781;
+    --gridline:       #2c2c2a;
+    --baseline:       #383835;
+    --border:         rgba(255,255,255,0.10);
+    --series-1:       #3987e5;
+    --series-2:       #d95926;
+    --series-3:       #199e70;
+    --series-4:       #c98500;
+    --status-critical:#e66767;
+  }
+
+  .viz-root * { box-sizing: border-box; }
+
+  .card {
+    max-width: 980px;
+    margin: 0 auto;
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px 28px 28px;
+  }
+  h1 {
+    font-size: 19px;
+    font-weight: 600;
+    margin: 0 0 4px;
+    color: var(--text-primary);
+  }
+  .subtitle {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin: 0 0 18px;
+  }
+
+  .viz-root { --status-ok: #0ca30c; }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) .viz-root { --status-ok: #22c55e; }
+  }
+  :root[data-theme="dark"] .viz-root { --status-ok: #22c55e; }
+
+  h2 {
+    font-size: 14px;
+    font-weight: 600;
+    margin: 22px 0 10px;
+    color: var(--text-primary);
+  }
+  h2:first-of-type { margin-top: 4px; }
+
+  .badge-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  .badge-pass { background: color-mix(in srgb, var(--status-ok) 16%, transparent); color: var(--status-ok); }
+  .badge-fail { background: color-mix(in srgb, var(--status-critical) 16%, transparent); color: var(--status-critical); }
+  .badge-na { background: var(--gridline); color: var(--text-muted); }
+
+  .criteria-table td:first-child, .score-table td:first-child {
+    white-space: normal;
+  }
+  .criterion-detail {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    font-weight: 400;
+    margin-top: 2px;
+    white-space: normal;
+  }
+  .criteria-table, .score-table { margin-bottom: 4px; }
+  .score-table tbody tr.total-row td {
+    font-weight: 700;
+    border-top: 1px solid var(--baseline);
+    border-bottom: none;
+  }
+  .score-formula-note {
+    margin: 0 0 8px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+  }
+  .score-headline {
+    margin: 10px 0 2px;
+    font-size: 13px;
+    color: var(--text-primary);
+  }
+  .score-note {
+    margin: 4px 0;
+    font-size: 12px;
+    color: var(--status-critical);
+  }
+  .score-caption, .score-muted {
+    margin: 6px 0 0;
+    font-size: 11.5px;
+    color: var(--text-muted);
+  }
+  .mismatch-note {
+    margin: 0 0 12px;
+    font-size: 12px;
+    color: var(--status-critical);
+  }
+
+  .viz-root > .card + .card {
+    margin-top: 16px;
+  }
+
+  .toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12.5px;
+    color: var(--text-secondary);
+  }
+  .legend-swatch {
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+    flex: none;
+  }
+
+  .view-toggle {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 6px 12px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .view-toggle:hover {
+    color: var(--text-primary);
+    border-color: var(--baseline);
+  }
+  .view-toggle:focus-visible {
+    outline: 2px solid var(--series-1);
+    outline-offset: 2px;
+  }
+
+  .chart-wrap {
+    position: relative;
+  }
+  svg.chart {
+    width: 100%;
+    height: auto;
+    display: block;
+    overflow: visible;
+  }
+
+  .gridline { stroke: var(--gridline); stroke-width: 1; }
+  .baseline-axis { stroke: var(--baseline); stroke-width: 1.5; }
+  .tick-label {
+    fill: var(--text-muted);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+  .cat-label {
+    fill: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 500;
+    text-anchor: middle;
+  }
+  .value-label {
+    fill: var(--text-primary);
+    font-size: 11px;
+    font-weight: 600;
+    text-anchor: middle;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bar {
+    cursor: pointer;
+    transition: opacity 0.12s ease;
+  }
+  .bar:hover, .bar:focus-visible {
+    opacity: 0.82;
+  }
+  .bar:focus-visible {
+    outline: none;
+  }
+
+  .tooltip {
+    position: absolute;
+    pointer-events: none;
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 11px;
+    font-size: 12px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.16);
+    opacity: 0;
+    transform: translate(-50%, calc(-100% - 10px));
+    transition: opacity 0.08s ease;
+    white-space: nowrap;
+    z-index: 5;
+  }
+  .tooltip.visible { opacity: 1; }
+  .tooltip-year {
+    color: var(--text-muted);
+    font-size: 11px;
+    margin-bottom: 3px;
+  }
+  .tooltip-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tooltip-key {
+    width: 9px;
+    height: 9px;
+    border-radius: 2px;
+    flex: none;
+  }
+  .tooltip-label {
+    color: var(--text-secondary);
+  }
+  .tooltip-value {
+    color: var(--text-primary);
+    font-weight: 700;
+    margin-left: auto;
+    padding-left: 10px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  table.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  table.data-table th, table.data-table td {
+    text-align: right;
+    padding: 9px 10px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  table.data-table th:first-child, table.data-table td:first-child {
+    text-align: left;
+    font-variant-numeric: normal;
+  }
+  table.data-table thead th {
+    color: var(--text-secondary);
+    font-weight: 600;
+    font-size: 12px;
+    border-bottom: 1px solid var(--baseline);
+    padding-bottom: 10px;
+  }
+  table.data-table th .th-swatch {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+  table.data-table tbody td {
+    color: var(--text-primary);
+    border-bottom: 1px solid var(--gridline);
+  }
+  table.data-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+  .negative { color: var(--status-critical); }
+
+  .footer-note {
+    margin-top: 16px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+  }
+
+  [hidden] { display: none !important; }
+</style>
+
+<div class="viz-root">
+  <div class="card">
+    <h1>Howmet Aerospace Inc (HWM) &mdash; Fund Snapshot</h1>
+    <p class="subtitle">SP500 &middot; eligibility recomputed live from cached fundamentals; score as of the last build/update</p>
+
+    <div class="badge-row">
+      <span class="badge badge-fail">Base: FAIL</span>
+      <span class="badge badge-pass">Potential: PASS</span>
+    </div>
+    
+
+    <p class="score-muted">Base Score: not scored as a Base candidate in the last full build or quarterly update.</p><p class="score-headline">Potential Score: <strong>46.67</strong> / 100</p>
+  </div>
+  <div class="card">
+    <h1>Howmet Aerospace Inc (HWM) &mdash; Annual Financials</h1>
+    <p class="subtitle">Revenue, net income, operating income &amp; operating cash flow &middot; FY2021&ndash;FY2025 &middot; USD, $ billions</p>
+
+    <div class="toolbar">
+      <div class="legend" id="legend"></div>
+      <button class="view-toggle" id="viewToggle" type="button" aria-pressed="false">Show data table</button>
+    </div>
+
+    <div class="chart-wrap" id="chartWrap">
+      <svg class="chart" id="chart" viewBox="0 0 900 500" role="img" aria-label="Grouped bar chart of HWM revenue, net income, operating income and operating cash flow from 2021 to 2025"></svg>
+      <div class="tooltip" id="tooltip"></div>
+    </div>
+
+    <div id="tableWrap" hidden></div>
+
+    <p class="footer-note">Source: cached fundamentals (cache/stocks_data/HWM_US.json), fiscal-year figures.</p>
+  </div>
+  <div class="card">
+    <h2>Base Eligibility</h2>
+    <table class="data-table criteria-table"><thead><tr><th>Criterion</th><th>Result</th></tr></thead><tbody><tr><td>5 consecutive profitable years (net income &gt; 0)<div class="criterion-detail">5/5 of the most recent years positive</div></td><td><span class="badge badge-pass">PASS</span></td></tr><tr><td>≥5 years of revenue history<div class="criterion-detail">5 years on file</div></td><td><span class="badge badge-pass">PASS</span></td></tr><tr><td>Operating profit in ≥4 of last 5 years<div class="criterion-detail">5/5 years positive</div></td><td><span class="badge badge-pass">PASS</span></td></tr><tr><td>Positive operating cash flow in a majority of years<div class="criterion-detail">5/5 years positive (100%)</div></td><td><span class="badge badge-pass">PASS</span></td></tr><tr><td>Positive shareholders' equity<div class="criterion-detail">$5.7B</div></td><td><span class="badge badge-pass">PASS</span></td></tr><tr><td>Debt/Equity ratio &lt; 60%<div class="criterion-detail">72.7%</div></td><td><span class="badge badge-fail">FAIL</span></td></tr></tbody></table>
+
+    <h2>Potential Eligibility</h2>
+    <table class="data-table criteria-table"><thead><tr><th>Criterion</th><th>Result</th></tr></thead><tbody><tr><td>3 most-recent years profitable (net income &gt; 0)<div class="criterion-detail">3/3 of the most recent years positive</div></td><td><span class="badge badge-pass">PASS</span></td></tr><tr><td>Complete growth data (≥3 years revenue &amp; net income)<div class="criterion-detail">revenue: 5 years, net income: 5 years</div></td><td><span class="badge badge-pass">PASS</span></td></tr></tbody></table>
+
+    
+
+    <h2>Potential Score Components</h2>
+<table class="data-table score-table"><thead><tr><th>Component</th><th>Rank</th><th>Weight</th><th>Contribution</th></tr></thead><tbody><tr><td>Future Growth (2yr Net Income CAGR)<div class="criterion-detail">56.39%</div></td><td>41.7 / 100</td><td>80%</td><td>33.33</td></tr><tr><td>Momentum (~12mo price change)<div class="criterion-detail">28.61%</div></td><td>66.7 / 100</td><td>20%</td><td>13.33</td></tr><tr class="total-row"><td>Potential Score</td><td></td><td>100%</td><td>46.67</td></tr></tbody></table><p class="score-caption">Ranks are percentiles within the candidate pool as of the last full build or quarterly update &mdash; not recomputed live from this cache file alone.</p>
+
+    <p class="footer-note">Eligibility recomputed live from cached fundamentals (cache/stocks_data/HWM_US.json). Scores are read as stored from the last full build or quarterly update.</p>
+  </div>
+</div>
+
+<script type="application/json" id="chart-data">{"ticker": "HWM", "companyName": "Howmet Aerospace Inc", "currency": "$", "currencyName": "USD", "unitSuffix": "B", "unitLabel": "billions", "sourceFile": "cache/stocks_data/HWM_US.json", "years": [2021, 2022, 2023, 2024, 2025], "series": [{"key": "revenues", "label": "Revenue", "varName": "--series-1", "values": [4.972, 5.663, 6.64, 7.43, 9.117]}, {"key": "net_incomes", "label": "Net Income", "varName": "--series-2", "values": [0.258, 0.469, 0.765, 1.155, 1.871]}, {"key": "operating_incomes", "label": "Operating Income", "varName": "--series-3", "values": [0.83, 0.983, 1.216, 1.639, 2.49]}, {"key": "operating_cash_flows", "label": "Operating Cash Flow", "varName": "--series-4", "values": [0.411, 0.672, 0.827, 1.261, 2.221]}], "yMin": -0.3, "yMax": 10.3, "ticks": [0, 2, 4, 6, 8, 10]}</script>
+<script>
+(function () {
+  var CHART = JSON.parse(document.getElementById('chart-data').textContent);
+  var YEARS = CHART.years;
+  var SERIES = CHART.series;
+  var CURRENCY = CHART.currency;
+  var UNIT_SUFFIX = CHART.unitSuffix;
+
+  var root = document.querySelector('.viz-root');
+  var svg = document.getElementById('chart');
+  var tooltip = document.getElementById('tooltip');
+  var chartWrap = document.getElementById('chartWrap');
+  var legendEl = document.getElementById('legend');
+  var tableWrap = document.getElementById('tableWrap');
+  var viewToggle = document.getElementById('viewToggle');
+
+  var svgNS = 'http://www.w3.org/2000/svg';
+
+  function fmtM(v) {
+    if (v === null || v === undefined) return '—';
+    var sign = v < 0 ? '−' : '';
+    var abs = Math.abs(v);
+    return sign + CURRENCY + abs.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + UNIT_SUFFIX;
+  }
+  function fmtTick(v) {
+    return (v < 0 ? '−' : '') + Math.abs(v).toLocaleString('en-US');
+  }
+
+  function buildLegend() {
+    legendEl.textContent = '';
+    SERIES.forEach(function (s) {
+      var item = document.createElement('div');
+      item.className = 'legend-item';
+      var sw = document.createElement('span');
+      sw.className = 'legend-swatch';
+      sw.style.background = 'var(' + s.varName + ')';
+      var label = document.createElement('span');
+      label.textContent = s.label;
+      item.appendChild(sw);
+      item.appendChild(label);
+      legendEl.appendChild(item);
+    });
+  }
+
+  var W = 900, H = 500;
+  var plotLeft = 88, plotRight = 878, plotTop = 26, plotBottom = 412;
+  var plotWidth = plotRight - plotLeft, plotHeight = plotBottom - plotTop;
+
+  var yMin = CHART.yMin, yMax = CHART.yMax;
+  var ticks = CHART.ticks;
+
+  function yScale(v) {
+    return plotBottom - (v - yMin) / (yMax - yMin) * plotHeight;
+  }
+
+  var barW = 22, barGap = 2, groupGap = 40;
+  var groupW = SERIES.length * barW + (SERIES.length - 1) * barGap;
+  var contentW = YEARS.length * groupW + (YEARS.length - 1) * groupGap;
+  var sideMargin = (plotWidth - contentW) / 2;
+
+  function groupX(i) {
+    return plotLeft + sideMargin + i * (groupW + groupGap);
+  }
+
+  function el(tag, attrs) {
+    var e = document.createElementNS(svgNS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+
+  function buildChart() {
+    svg.textContent = '';
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+
+    ticks.forEach(function (t) {
+      var y = yScale(t);
+      if (t !== 0) {
+        svg.appendChild(el('line', {
+          class: 'gridline', x1: plotLeft, x2: plotRight, y1: y, y2: y
+        }));
+      }
+      var label = el('text', {
+        class: 'tick-label', x: plotLeft - 12, y: y + 3.5, 'text-anchor': 'end'
+      });
+      label.textContent = fmtTick(t);
+      svg.appendChild(label);
+    });
+
+    var y0 = yScale(0);
+    svg.appendChild(el('line', {
+      class: 'baseline-axis', x1: plotLeft, x2: plotRight, y1: y0, y2: y0
+    }));
+
+    var globalMax = null, globalMin = null;
+    SERIES.forEach(function (s, j) {
+      s.values.forEach(function (v, i) {
+        if (v === null || v === undefined) return;
+        if (globalMax === null || v > globalMax.v) globalMax = { v: v, i: i, j: j };
+        if (globalMin === null || v < globalMin.v) globalMin = { v: v, i: i, j: j };
+      });
+    });
+
+    YEARS.forEach(function (year, i) {
+      var gx = groupX(i);
+
+      var catLabel = el('text', {
+        class: 'cat-label', x: gx + groupW / 2, y: plotBottom + 24
+      });
+      catLabel.textContent = String(year);
+      svg.appendChild(catLabel);
+
+      SERIES.forEach(function (s, j) {
+        var v = s.values[i];
+        if (v === null || v === undefined) return;
+        var bx = gx + j * (barW + barGap);
+        var yTip = yScale(v);
+        var barPxHeight = Math.abs(yTip - y0);
+        var r = Math.min(4, barPxHeight / 2);
+
+        var d;
+        if (v >= 0) {
+          d = 'M ' + bx + ' ' + y0 +
+              ' L ' + bx + ' ' + (yTip + r) +
+              ' Q ' + bx + ' ' + yTip + ' ' + (bx + r) + ' ' + yTip +
+              ' L ' + (bx + barW - r) + ' ' + yTip +
+              ' Q ' + (bx + barW) + ' ' + yTip + ' ' + (bx + barW) + ' ' + (yTip + r) +
+              ' L ' + (bx + barW) + ' ' + y0 + ' Z';
+        } else {
+          d = 'M ' + bx + ' ' + y0 +
+              ' L ' + bx + ' ' + (yTip - r) +
+              ' Q ' + bx + ' ' + yTip + ' ' + (bx + r) + ' ' + yTip +
+              ' L ' + (bx + barW - r) + ' ' + yTip +
+              ' Q ' + (bx + barW) + ' ' + yTip + ' ' + (bx + barW) + ' ' + (yTip - r) +
+              ' L ' + (bx + barW) + ' ' + y0 + ' Z';
+        }
+
+        var path = el('path', {
+          class: 'bar', d: d, fill: 'var(' + s.varName + ')',
+          tabindex: '0', role: 'img',
+          'aria-label': s.label + ', ' + year + ': ' + fmtM(v)
+        });
+
+        var titleEl = el('title', {});
+        titleEl.textContent = s.label + ' ' + year + ': ' + fmtM(v);
+        path.appendChild(titleEl);
+
+        path.addEventListener('pointerenter', function (evt) { showTooltip(evt, s, year, v); });
+        path.addEventListener('pointermove', function (evt) { positionTooltip(evt); });
+        path.addEventListener('pointerleave', hideTooltip);
+        path.addEventListener('focus', function () { showTooltipAt(bx + barW / 2, yTip, s, year, v); });
+        path.addEventListener('blur', hideTooltip);
+
+        svg.appendChild(path);
+      });
+    });
+
+    // Sparse direct labels on the dataset's two extremes only.
+    [globalMax, globalMin].forEach(function (extreme, idx) {
+      if (!extreme) return;
+      if (idx === 1 && globalMin && globalMax && globalMin.i === globalMax.i && globalMin.j === globalMax.j) return;
+      var s = SERIES[extreme.j];
+      var bx = groupX(extreme.i) + extreme.j * (barW + barGap) + barW / 2;
+      var yTip = yScale(extreme.v);
+      var label = el('text', {
+        class: 'value-label', x: bx, y: extreme.v >= 0 ? yTip - 8 : yTip + 15
+      });
+      label.textContent = fmtM(extreme.v);
+      svg.appendChild(label);
+    });
+  }
+
+  function showTooltip(evt, s, year, v) {
+    fillTooltip(s, year, v);
+    positionTooltip(evt);
+    tooltip.classList.add('visible');
+  }
+  function showTooltipAt(cx, cy, s, year, v) {
+    fillTooltip(s, year, v);
+    var rect = svg.getBoundingClientRect();
+    var wrapRect = chartWrap.getBoundingClientRect();
+    var scale = rect.width / W;
+    tooltip.style.left = (rect.left - wrapRect.left + cx * scale) + 'px';
+    tooltip.style.top = (rect.top - wrapRect.top + cy * scale) + 'px';
+    tooltip.classList.add('visible');
+  }
+  function fillTooltip(s, year, v) {
+    tooltip.textContent = '';
+    var yearEl = document.createElement('div');
+    yearEl.className = 'tooltip-year';
+    yearEl.textContent = 'FY' + year;
+    tooltip.appendChild(yearEl);
+
+    var row = document.createElement('div');
+    row.className = 'tooltip-row';
+    var key = document.createElement('span');
+    key.className = 'tooltip-key';
+    key.style.background = 'var(' + s.varName + ')';
+    var label = document.createElement('span');
+    label.className = 'tooltip-label';
+    label.textContent = s.label;
+    var value = document.createElement('span');
+    value.className = 'tooltip-value';
+    value.textContent = fmtM(v);
+    row.appendChild(key);
+    row.appendChild(label);
+    row.appendChild(value);
+    tooltip.appendChild(row);
+  }
+  function positionTooltip(evt) {
+    var wrapRect = chartWrap.getBoundingClientRect();
+    tooltip.style.left = (evt.clientX - wrapRect.left) + 'px';
+    tooltip.style.top = (evt.clientY - wrapRect.top) + 'px';
+  }
+  function hideTooltip() {
+    tooltip.classList.remove('visible');
+  }
+
+  function buildTable() {
+    var table = document.createElement('table');
+    table.className = 'data-table';
+
+    var thead = document.createElement('thead');
+    var headRow = document.createElement('tr');
+    var thYear = document.createElement('th');
+    thYear.textContent = 'Fiscal Year';
+    headRow.appendChild(thYear);
+    SERIES.forEach(function (s) {
+      var th = document.createElement('th');
+      var sw = document.createElement('span');
+      sw.className = 'th-swatch';
+      sw.style.background = 'var(' + s.varName + ')';
+      th.appendChild(sw);
+      th.appendChild(document.createTextNode(s.label));
+      headRow.appendChild(th);
+    });
+    thead.appendChild(headRow);
+    table.appendChild(thead);
+
+    var tbody = document.createElement('tbody');
+    YEARS.forEach(function (year, i) {
+      var tr = document.createElement('tr');
+      var tdYear = document.createElement('td');
+      tdYear.textContent = String(year);
+      tr.appendChild(tdYear);
+      SERIES.forEach(function (s) {
+        var v = s.values[i];
+        var td = document.createElement('td');
+        if (v !== null && v !== undefined && v < 0) td.className = 'negative';
+        td.textContent = fmtM(v);
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+
+    tableWrap.textContent = '';
+    tableWrap.appendChild(table);
+  }
+
+  var showingTable = false;
+  viewToggle.addEventListener('click', function () {
+    showingTable = !showingTable;
+    chartWrap.hidden = showingTable;
+    tableWrap.hidden = !showingTable;
+    viewToggle.textContent = showingTable ? 'Show chart' : 'Show data table';
+    viewToggle.setAttribute('aria-pressed', String(showingTable));
+  });
+
+  buildLegend();
+  buildChart();
+  buildTable();
+})();
+</script>

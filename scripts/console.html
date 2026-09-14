@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fund 10 Console</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=JetBrains+Mono:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#f6f4ef; --bg-raised:#ffffff; --bg-well:#ece8de;
+  --ink:#1d211c; --ink-soft:#565f56; --ink-faint:#8b9188;
+  --line:#dcd6c7; --line-strong:#c6bfa9;
+  --accent:#3f6b4f; --accent-ink:#f6f4ef; --accent-soft:#e3ebe2;
+  --amber:#9c6b1f; --amber-soft:#f3e7d1;
+  --red:#a4472f; --red-soft:#f4e2da;
+  --blue:#3f5e78; --blue-soft:#e2e9ee;
+  --term-bg:#1d211c; --term-ink:#dfe6d9; --term-accent:#8fd19e;
+  --shadow: 0 1px 2px rgba(29,33,28,0.06), 0 6px 20px -8px rgba(29,33,28,0.15);
+  --focus:#3f6b4f;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#14170f; --bg-raised:#1b1f16; --bg-well:#20251a;
+    --ink:#e9e6da; --ink-soft:#aeb3a2; --ink-faint:#767c6c;
+    --line:#33392a; --line-strong:#454c37;
+    --accent:#7fb389; --accent-ink:#0f1410; --accent-soft:#20301f;
+    --amber:#e0b168; --amber-soft:#332a17;
+    --red:#e0917c; --red-soft:#3a231c;
+    --blue:#8fb1cc; --blue-soft:#1c2a35;
+    --term-bg:#0e110b; --term-ink:#cfe3c9; --term-accent:#8fd19e;
+    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 10px 30px -10px rgba(0,0,0,0.55);
+    --focus:#8fb389;
+  }
+}
+*{box-sizing:border-box;}
+body{margin:0; background:var(--bg); color:var(--ink); font-family:'Source Serif 4',Georgia,serif; padding:0 20px; padding-block:32px 64px; -webkit-font-smoothing:antialiased;}
+.mono{font-family:'JetBrains Mono','SF Mono',Consolas,monospace;}
+h1,h2{text-wrap:balance; font-weight:600; margin:0;}
+.wrap{max-width:1180px; margin:0 auto;}
+.masthead{display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:16px 32px; padding-bottom:22px; border-bottom:2px solid var(--ink); margin-bottom:28px;}
+.masthead-title{display:flex; flex-direction:column; gap:6px;}
+.eyebrow{font-family:'JetBrains Mono',monospace; font-size:11.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); font-weight:600;}
+h1{font-size:clamp(26px,4vw,36px); letter-spacing:-0.01em;}
+.masthead-sub{color:var(--ink-soft); font-size:14px; max-width:60ch; line-height:1.5;}
+
+.gatebar{display:flex; align-items:center; gap:10px; margin-bottom:24px; font-family:'JetBrains Mono',monospace; font-size:12px;}
+.gatebar input{font-family:inherit; font-size:12px; background:var(--bg-well); color:var(--ink); border:1px solid var(--line-strong); border-radius:7px; padding:7px 9px; width:220px;}
+.gatebar button{font-family:inherit; font-size:12px; font-weight:600; background:var(--accent); color:var(--accent-ink); border:none; border-radius:7px; padding:7px 12px; cursor:pointer;}
+.gatestatus{color:var(--ink-faint);}
+.gatestatus.ok{color:var(--accent);}
+.gatestatus.bad{color:var(--red);}
+
+.panels{display:flex; flex-direction:column; gap:20px;}
+.card{background:var(--bg-raised); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow); overflow:hidden;}
+.card-head{display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:18px 22px 14px; border-bottom:1px solid var(--line);}
+.card-head-text{display:flex; flex-direction:column; gap:4px; min-width:0;}
+.card-head h2{font-size:18px;}
+.card-desc{color:var(--ink-soft); font-size:13px; line-height:1.5; max-width:62ch;}
+.badge{font-family:'JetBrains Mono',monospace; font-size:10.5px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; padding:4px 9px; border-radius:20px; white-space:nowrap; flex:none;}
+.badge.free{background:var(--accent-soft); color:var(--accent);}
+.badge.cost{background:var(--amber-soft); color:var(--amber);}
+.badge.heavy{background:var(--red-soft); color:var(--red);}
+.badge.read{background:var(--blue-soft); color:var(--blue);}
+.card-body{padding:18px 22px 22px; display:flex; flex-direction:column; gap:14px;}
+.controls{display:flex; flex-wrap:wrap; gap:12px 16px;}
+.field{display:flex; flex-direction:column; gap:6px;}
+.field label{font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-faint);}
+.seg{display:flex; border:1px solid var(--line-strong); border-radius:8px; overflow:hidden;}
+.seg button{font-family:'JetBrains Mono',monospace; font-size:12.5px; background:var(--bg-well); color:var(--ink-soft); border:none; padding:7px 12px; cursor:pointer; border-right:1px solid var(--line-strong);}
+.seg button:last-child{border-right:none;}
+.seg button.on{background:var(--accent); color:var(--accent-ink); font-weight:600;}
+select, input[type=text], input[type=number]{font-family:'JetBrains Mono',monospace; font-size:12.5px; background:var(--bg-well); color:var(--ink); border:1px solid var(--line-strong); border-radius:8px; padding:7px 9px;}
+input[type=text]{min-width:180px;}
+input[type=number]{width:90px;}
+.toggle{display:flex; align-items:center; gap:8px; cursor:pointer;}
+.toggle input{position:absolute; opacity:0; width:1px; height:1px;}
+.tgl{width:32px; height:18px; border-radius:20px; background:var(--line-strong); position:relative; flex:none; transition:background .15s;}
+.tgl::after{content:''; position:absolute; top:2px; left:2px; width:14px; height:14px; border-radius:50%; background:var(--bg-raised); transition:left .15s;}
+.toggle input:checked + .tgl{background:var(--accent);}
+.toggle input:checked + .tgl::after{left:16px;}
+.toggle-label{font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--ink-soft);}
+.hint{font-size:12px; color:var(--ink-faint); line-height:1.5;}
+
+.runrow{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+.runbtn{font-family:'JetBrains Mono',monospace; font-size:12.5px; font-weight:700; letter-spacing:.03em; text-transform:uppercase; background:var(--accent); color:var(--accent-ink); border:none; border-radius:8px; padding:9px 16px; cursor:pointer;}
+.runbtn:disabled{opacity:.5; cursor:default;}
+.runbtn.danger{background:var(--red); color:#fff;}
+.confirmbox{display:none; align-items:center; gap:8px; font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--red); background:var(--red-soft); padding:8px 10px; border-radius:8px;}
+.confirmbox.show{display:flex;}
+.confirmbox input{width:110px;}
+
+.joblog{display:none; margin-top:4px;}
+.joblog.show{display:block;}
+.joblog .term-head{display:flex; justify-content:space-between; align-items:center; font-family:'JetBrains Mono',monospace; font-size:11.5px; color:var(--ink-faint); margin-bottom:6px;}
+.pill{font-family:'JetBrains Mono',monospace; font-size:10.5px; font-weight:700; text-transform:uppercase; padding:2px 8px; border-radius:20px;}
+.pill.running{background:var(--amber-soft); color:var(--amber);}
+.pill.ok{background:var(--accent-soft); color:var(--accent);}
+.pill.failed{background:var(--red-soft); color:var(--red);}
+.term{background:var(--term-bg); color:var(--term-ink); border-radius:9px; padding:12px 14px; font-family:'JetBrains Mono',monospace; font-size:12px; max-height:280px; overflow-y:auto; white-space:pre-wrap; word-break:break-word;}
+
+.btnrow{display:flex; flex-wrap:wrap; gap:10px;}
+.ghostbtn{font-family:'JetBrains Mono',monospace; font-size:12px; font-weight:600; background:var(--bg-well); color:var(--ink-soft); border:1px solid var(--line-strong); border-radius:7px; padding:8px 13px; cursor:pointer;}
+.ghostbtn:hover{border-color:var(--accent); color:var(--accent);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="masthead">
+    <div class="masthead-title">
+      <span class="eyebrow">Growth Fund Builder · קרן צמיחה 10</span>
+      <h1>Fund 10 Console</h1>
+      <p class="masthead-sub">Run the project's scripts directly from here — build, update, deploy, rebalance, or look up a ticker. Output streams live below each card.</p>
+    </div>
+  </header>
+
+  <div class="gatebar" id="gatebar">
+    <span class="gatestatus" id="gatestatus">checking access…</span>
+    <input type="text" id="tokenInput" placeholder="access token" style="display:none;">
+    <button id="tokenSave" style="display:none;">Save</button>
+  </div>
+
+  <div class="panels" id="panels"></div>
+</div>
+
+<script>
+const API = "";
+function qs(name){ return new URLSearchParams(location.search).get(name); }
+function getToken(){ return localStorage.getItem("fund_console_token") || qs("token") || ""; }
+function setToken(t){ localStorage.setItem("fund_console_token", t); }
+
+async function api(path, opts={}){
+  const token = getToken();
+  const url = new URL(path, location.origin);
+  const headers = Object.assign({"Content-Type":"application/json"}, opts.headers||{});
+  if(token) headers["X-Auth-Token"] = token;
+  const res = await fetch(url, Object.assign({}, opts, {headers}));
+  const data = await res.json().catch(()=>({}));
+  if(!res.ok) throw Object.assign(new Error(data.error || res.statusText), {status:res.status, data});
+  return data;
+}
+
+async function checkGate(){
+  const el = document.getElementById("gatestatus");
+  try{
+    await api("/api/state");
+    el.textContent = "connected";
+    el.className = "gatestatus ok";
+    if(qs("token")){ setToken(qs("token")); history.replaceState(null,"",location.pathname); }
+  }catch(e){
+    if(e.status === 401){
+      el.textContent = "token required";
+      el.className = "gatestatus bad";
+      document.getElementById("tokenInput").style.display = "";
+      document.getElementById("tokenSave").style.display = "";
+    } else {
+      el.textContent = "cannot reach server: " + e.message;
+      el.className = "gatestatus bad";
+    }
+  }
+}
+document.getElementById("tokenSave").addEventListener("click", () => {
+  setToken(document.getElementById("tokenInput").value.trim());
+  location.reload();
+});
+
+// ---------------- job cards ----------------
+function seg(container, group, onSelect, defaultVal){
+  const buttons = container.querySelectorAll(`.seg[data-group="${group}"] button`);
+  buttons.forEach(b=>{
+    if(b.dataset.val === defaultVal) b.classList.add("on");
+    b.addEventListener("click", ()=>{
+      buttons.forEach(x=>x.classList.remove("on"));
+      b.classList.add("on");
+      onSelect();
+    });
+  });
+  return () => {
+    const active = container.querySelector(`.seg[data-group="${group}"] button.on`);
+    return active ? active.dataset.val : "";
+  };
+}
+
+function pill(status){
+  if(status === "running") return `<span class="pill running">running</span>`;
+  if(status === "ok") return `<span class="pill ok">done</span>`;
+  return `<span class="pill failed">failed</span>`;
+}
+
+function attachRunner(card, job, getParams, {expensive=false} = {}){
+  const runBtn = card.querySelector(".runbtn");
+  const confirmBox = card.querySelector(".confirmbox");
+  const confirmInput = confirmBox ? confirmBox.querySelector("input") : null;
+  const logBox = card.querySelector(".joblog");
+  const termHead = logBox.querySelector(".term-head");
+  const term = logBox.querySelector(".term");
+  let polling = null;
+
+  async function doRun(confirmVal){
+    runBtn.disabled = true;
+    try{
+      const params = getParams();
+      if(confirmVal) params.confirm = confirmVal;
+      const res = await api(`/api/run/${job}`, {method:"POST", body: JSON.stringify(params)});
+      logBox.classList.add("show");
+      term.textContent = `$ ${res.cmd}\n`;
+      pollRun(res.run_id);
+    }catch(e){
+      if(e.status === 412 && expensive){
+        confirmBox.classList.add("show");
+      } else {
+        logBox.classList.add("show");
+        term.textContent = "Error: " + e.message;
+        runBtn.disabled = false;
+      }
+    }
+  }
+
+  function pollRun(runId){
+    let offset = 0;
+    if(polling) clearInterval(polling);
+    async function tick(){
+      try{
+        const status = await api(`/api/jobs/${runId}`);
+        const log = await api(`/api/jobs/${runId}/log?since=${offset}`);
+        if(log.text){ term.textContent += log.text; term.scrollTop = term.scrollHeight; }
+        offset = log.offset;
+        termHead.innerHTML = `<span>${runId}</span>${pill(status.status)}`;
+        if(status.status !== "running"){
+          clearInterval(polling);
+          runBtn.disabled = false;
+          confirmBox.classList.remove("show");
+        }
+      }catch(e){ /* transient — keep trying */ }
+    }
+    tick();
+    polling = setInterval(tick, 2000);
+  }
+
+  runBtn.addEventListener("click", () => doRun(null));
+  if(confirmInput){
+    confirmBox.querySelector("button").addEventListener("click", () => doRun(confirmInput.value.trim()));
+  }
+}
+
+function cardShell({num, title, desc, badge, badgeClass, bodyHtml, expensive}){
+  const div = document.createElement("div");
+  div.className = "card";
+  div.innerHTML = `
+    <div class="card-head">
+      <div class="card-head-text">
+        <span class="hint mono">${num}</span>
+        <h2>${title}</h2>
+        <p class="card-desc">${desc}</p>
+      </div>
+      <span class="badge ${badgeClass}">${badge}</span>
+    </div>
+    <div class="card-body">
+      ${bodyHtml}
+      <div class="runrow">
+        <button class="runbtn">Run</button>
+        ${expensive ? `<div class="confirmbox"><span>Type RUN to confirm:</span><input type="text" placeholder="RUN"><button class="ghostbtn">Confirm &amp; run</button></div>` : ""}
+      </div>
+      <div class="joblog">
+        <div class="term-head"><span>—</span></div>
+        <div class="term"></div>
+      </div>
+    </div>`;
+  return div;
+}
+
+function buildBuildCard(){
+  const card = cardShell({
+    num:"01", title:"Full Build", desc:"Scores the entire index from fresh API data and writes a new quarter folder. ~45 min, ~300K credits per index.",
+    badge:"~300K credits", badgeClass:"heavy", expensive:true,
+    bodyHtml:`
+      <div class="controls">
+        <div class="field"><label>Index</label><div class="seg" data-group="build-index"><button data-val="SP500">SP500</button><button data-val="TASE125">TASE125</button></div></div>
+        <div class="field"><label>Quarter</label><div class="seg" data-group="build-quarter"><button data-val="">auto</button><button data-val="Q1">Q1</button><button data-val="Q2">Q2</button><button data-val="Q3">Q3</button><button data-val="Q4">Q4</button></div></div>
+        <div class="field"><label>Year</label><input type="number" class="build-year" value="2026" min="2020" max="2100"></div>
+        <div class="field"><label>Options</label><div style="display:flex; gap:14px; padding-top:6px;">
+          <label class="toggle"><input type="checkbox" class="build-nocache"><span class="tgl"></span><span class="toggle-label">--no-cache</span></label>
+          <label class="toggle"><input type="checkbox" class="build-debug"><span class="tgl"></span><span class="toggle-label">--debug</span></label>
+        </div></div>
+      </div>`
+  });
+  const getIndex = seg(card, "build-index", ()=>{}, "SP500");
+  const getQuarter = seg(card, "build-quarter", ()=>{}, "");
+  attachRunner(card, "build", () => ({
+    index: getIndex(),
+    quarter: getQuarter(),
+    year: card.querySelector(".build-year").value,
+    no_cache: card.querySelector(".build-nocache").checked,
+    debug: card.querySelector(".build-debug").checked,
+  }), {expensive:true});
+  return card;
+}
+
+function buildUpdateCard(){
+  const card = cardShell({
+    num:"02", title:"Quarterly Update", desc:"LTM-based rebalance over the tracked candidate pool. Requires a prior full build. ~30K credits when written for real.",
+    badge:"~30K credits", badgeClass:"cost", expensive:true,
+    bodyHtml:`
+      <div class="controls">
+        <div class="field"><label>Index</label><div class="seg" data-group="update-index"><button data-val="SP500">SP500</button><button data-val="TASE125">TASE125</button></div></div>
+        <div class="field"><label>Quarter</label><div class="seg" data-group="update-quarter"><button data-val="">auto</button><button data-val="Q1">Q1</button><button data-val="Q2">Q2</button><button data-val="Q3">Q3</button><button data-val="Q4">Q4</button></div></div>
+        <div class="field"><label>Year</label><input type="number" class="update-year" value="2026" min="2020" max="2100"></div>
+        <div class="field"><label>Mode</label><div style="padding-top:6px;">
+          <label class="toggle"><input type="checkbox" class="update-dryrun" checked><span class="tgl"></span><span class="toggle-label">--dry-run (preview only)</span></label>
+        </div></div>
+      </div>`
+  });
+  const getIndex = seg(card, "update-index", ()=>{}, "SP500");
+  const getQuarter = seg(card, "update-quarter", ()=>{}, "");
+  const dryToggle = card.querySelector(".update-dryrun");
+  attachRunner(card, "update", () => ({
+    index: getIndex(),
+    quarter: getQuarter(),
+    year: card.querySelector(".update-year").value,
+    dry_run: dryToggle.checked,
+  }), {expensive:true});
+  return card;
+}
+
+function buildDeployCard(){
+  const card = cardShell({
+    num:"03", title:"Google Drive Deploy", desc:"Pushes already-generated docs to Drive — no API calls.",
+    badge:"free", badgeClass:"free", expensive:false,
+    bodyHtml:`
+      <div class="controls">
+        <div class="field"><label>Mode</label><div class="seg" data-group="deploy-mode"><button data-val="single">one quarter</button><button data-val="latest">latest of both</button><button data-val="all">everything</button></div></div>
+        <div class="field deploy-idx"><label>Index</label><div class="seg" data-group="deploy-index"><button data-val="SP500">SP500</button><button data-val="TASE125">TASE125</button></div></div>
+        <div class="field deploy-q"><label>Quarter</label><div class="seg" data-group="deploy-quarter"><button data-val="Q1">Q1</button><button data-val="Q2">Q2</button><button data-val="Q3">Q3</button><button data-val="Q4">Q4</button></div></div>
+        <div class="field deploy-y"><label>Year</label><input type="number" class="deploy-year" value="2026" min="2020" max="2100"></div>
+      </div>`
+  });
+  const getMode = seg(card, "deploy-mode", updateVisibility, "single");
+  const getIndex = seg(card, "deploy-index", ()=>{}, "SP500");
+  const getQuarter = seg(card, "deploy-quarter", ()=>{}, "Q3");
+  function updateVisibility(){
+    const single = getMode() === "single";
+    card.querySelector(".deploy-idx").style.display = single ? "" : "none";
+    card.querySelector(".deploy-q").style.display = single ? "" : "none";
+    card.querySelector(".deploy-y").style.display = single ? "" : "none";
+  }
+  updateVisibility();
+  attachRunner(card, "__deploy_dispatch", () => ({}), {expensive:false});
+  // override run button to dispatch to the right endpoint based on mode
+  const runBtn = card.querySelector(".runbtn");
+  runBtn.replaceWith(runBtn.cloneNode(true)); // strip attachRunner's listener
+  const freshBtn = card.querySelector(".runbtn");
+  const logBox = card.querySelector(".joblog");
+  const termHead = logBox.querySelector(".term-head");
+  const term = logBox.querySelector(".term");
+  freshBtn.addEventListener("click", async () => {
+    freshBtn.disabled = true;
+    const mode = getMode();
+    let job, params;
+    if(mode === "single"){ job = "deploy"; params = {index:getIndex(), quarter:getQuarter(), year:card.querySelector(".deploy-year").value}; }
+    else if(mode === "latest"){ job = "deploy-latest"; params = {}; }
+    else { job = "deploy-all"; params = {}; }
+    try{
+      const res = await api(`/api/run/${job}`, {method:"POST", body: JSON.stringify(params)});
+      logBox.classList.add("show");
+      term.textContent = `$ ${res.cmd}\n`;
+      let offset = 0;
+      const poll = setInterval(async () => {
+        const status = await api(`/api/jobs/${res.run_id}`);
+        const log = await api(`/api/jobs/${res.run_id}/log?since=${offset}`);
+        if(log.text){ term.textContent += log.text; term.scrollTop = term.scrollHeight; }
+        offset = log.offset;
+        termHead.innerHTML = `<span>${res.run_id}</span>${pill(status.status)}`;
+        if(status.status !== "running"){ clearInterval(poll); freshBtn.disabled = false; }
+      }, 1500);
+    }catch(e){
+      logBox.classList.add("show");
+      term.textContent = "Error: " + e.message;
+      freshBtn.disabled = false;
+    }
+  });
+  return card;
+}
+
+function buildRebalanceCard(){
+  const card = cardShell({
+    num:"04", title:"Portfolio Rebalance", desc:"Computes buy/sell orders from a holdings CSV against the current fund composition. Free — yfinance pricing, no credits.",
+    badge:"free", badgeClass:"free", expensive:false,
+    bodyHtml:`
+      <div class="controls">
+        <div class="field"><label>Portfolio CSV (relative to project root)</label><input type="text" class="rebal-file" value="portfolio.csv"></div>
+        <div class="field"><label>Index scope</label><div class="seg" data-group="rebal-index"><button data-val="">both</button><button data-val="SP500">SP500</button><button data-val="TASE125">TASE125</button></div></div>
+        <div class="field"><label>Cash — USD</label><input type="number" class="rebal-usd" placeholder="0"></div>
+        <div class="field"><label>Cash — ILS</label><input type="number" class="rebal-ils" placeholder="0"></div>
+        <div class="field"><label>Options</label><div style="padding-top:6px;">
+          <label class="toggle"><input type="checkbox" class="rebal-partial"><span class="tgl"></span><span class="toggle-label">--allow-partial</span></label>
+        </div></div>
+      </div>`
+  });
+  const getScope = seg(card, "rebal-index", ()=>{}, "");
+  attachRunner(card, "rebalance", () => ({
+    portfolio: card.querySelector(".rebal-file").value,
+    index_scope: getScope(),
+    cash_usd: card.querySelector(".rebal-usd").value,
+    cash_ils: card.querySelector(".rebal-ils").value,
+    allow_partial: card.querySelector(".rebal-partial").checked,
+  }), {expensive:false});
+  return card;
+}
+
+function buildLookupCard(){
+  const card = cardShell({
+    num:"05", title:"Ticker Lookup", desc:"Cache-only, offline — reads the last build's cached fundamentals. No network call, no cost.",
+    badge:"cache only", badgeClass:"read", expensive:false,
+    bodyHtml:`
+      <div class="controls">
+        <div class="field"><label>Ticker</label><input type="text" class="lookup-ticker" value="PLTR" style="text-transform:uppercase; width:130px;"></div>
+        <div class="field"><label>View</label><div class="seg" data-group="lookup-mode"><button data-val="snapshot">fund snapshot</button><button data-val="chart">chart only</button></div></div>
+      </div>`
+  });
+  const getMode = seg(card, "lookup-mode", ()=>{}, "snapshot");
+  attachRunner(card, "lookup", () => ({
+    ticker: card.querySelector(".lookup-ticker").value.trim().toUpperCase(),
+    mode: getMode(),
+  }), {expensive:false});
+  return card;
+}
+
+function buildTestsCard(){
+  const card = cardShell({
+    num:"06", title:"Tests", desc:"Verify data sources and dependencies before a costly run.",
+    badge:"read-only", badgeClass:"read", expensive:false,
+    bodyHtml:`
+      <div class="controls">
+        <div class="field"><label>Suite</label><div class="seg" data-group="tests-which"><button data-val="sources">data sources</button><button data-val="pytest">full pytest</button></div></div>
+      </div>`
+  });
+  const getWhich = seg(card, "tests-which", ()=>{}, "sources");
+  attachRunner(card, "tests", () => ({ which: getWhich() }), {expensive:false});
+  return card;
+}
+
+const panels = document.getElementById("panels");
+panels.append(buildBuildCard(), buildUpdateCard(), buildDeployCard(), buildRebalanceCard(), buildLookupCard(), buildTestsCard());
+
+checkGate();
+</script>
+</body>
+</html>

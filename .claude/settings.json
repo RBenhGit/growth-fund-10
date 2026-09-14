@@ -1,0 +1,42 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 /tmp/claude-1000/-home-rbh-home-Desktop-finance-----------10/2fd484f0-0a74-4476-9fe8-b376ca4e4d57/scratchpad/test_deploy.py)",
+      "Bash(timeout 900 python3 -m pytest tests/ -q)",
+      "Bash(timeout 300 python3 -m pytest tests/test_backtest.py -q)",
+      "Bash(timeout 900 python3 -m pytest tests/ -q --ignore=tests/test_backtest.py -p no:randomly)",
+      "Bash(grep -vE \"PydanticDeprecated|class .*BaseModel|^\\\\s*$\")",
+      "mcp__claude_ai_Google_Drive__search_files",
+      "mcp__claude_ai_Google_Drive__create_file",
+      "mcp__claude_ai_Google_Drive__download_file_content",
+      "Bash(python3 -c ' *)",
+      "Read(//home/rbh-home/**)",
+      "Read(//home/rbh-home/.config/rclone/**)",
+      "Bash(systemctl is-active *)",
+      "Read(//home/rbh-home/Desktop/finance/**)",
+      "Bash(env -i HOME=/home/rbh-home PATH=/usr/bin:/bin SHELL=/bin/sh /bin/bash \"/home/rbh-home/Desktop/finance/קרן צמיחה 10/scripts/run_fund.sh\" deploy)",
+      "Bash(echo \"EXIT=$?\")",
+      "Bash(env -i HOME=/home/rbh-home PATH=/usr/bin:/bin SHELL=/bin/sh RCLONE_CONFIG=/tmp/claude-1000/-home-rbh-home-Desktop-finance-----------10/2fd484f0-0a74-4476-9fe8-b376ca4e4d57/scratchpad/sim/rclone.conf /bin/bash '/home/rbh-home/Desktop/finance/קרן צמיחה 10/scripts/run_fund.sh' deploy)",
+      "Bash(crontab -l)",
+      "Bash(grep -v \"^$\")",
+      "Bash(awk '{print $1, $NF}')",
+      "Bash(./venv/bin/python -m py_compile build_fund.py config/settings.py utils/deploy.py scripts/deploy_latest.py)",
+      "Bash(bash -n scripts/run_fund.sh)",
+      "Bash(bash -n scripts/install_cron.sh)",
+      "Read(//home/rbh-home/.config/**)",
+      "Bash(rclone config *)",
+      "Bash(rclone authorize *)",
+      "Bash(./venv/bin/python scripts/deploy_latest.py)",
+      "Bash(rm -rf __TRACKED_VAR__/sim/DriveSim)",
+      "Bash(mkdir -p __TRACKED_VAR__/sim/DriveSim)",
+      "Bash(RCLONE_CONFIG=__TRACKED_VAR__/sim/rclone.conf ./venv/bin/python scripts/deploy_latest.py)",
+      "Bash(./venv/bin/python -m py_compile scripts/deploy_latest.py)",
+      "Bash(chmod +x scripts/authorize_drive.sh)",
+      "Bash(bash -n scripts/authorize_drive.sh)",
+      "Bash(RCLONE_CONFIG=__TRACKED_VAR__/sim/rclone.conf ./scripts/authorize_drive.sh)",
+      "Bash(timeout 25 ./scripts/authorize_drive.sh)",
+      "Bash(echo \"script's own exit code: $?  \\(1 = clean failure, 124 = hung\\)\")",
+      "Bash(awk '/^\\\\[Home_Computer\\\\]/,0' /home/rbh-home/.config/rclone/rclone.conf | sed 's/\\\\\\(client_secret *= *\\\\\\).*/\\\\1<REDACTED-PRESENT>/' | sed 's/\\\\\\(client_id *= *\\\\\\).*/\\\\1<present>/')"
+    ]
+  }
+}

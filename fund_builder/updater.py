@@ -270,7 +270,7 @@ class QuarterlyUpdater:
             console.print("\n[yellow]מצב תצוגה מקדימה (dry-run) — לא נשמרו קבצים[/yellow]")
         else:
             console.print("\n[yellow]שלב 8:[/yellow] שמירת מסמכים...")
-            self._save_outputs(fund, ranked_base, ranked_potential, comparison, prev_data)
+            self._save_outputs(fund, ranked_base, ranked_potential, comparison, prev_data, updated_stocks)
             console.print(f"  [green]✓[/green] מסמכים נשמרו ב: {self.output_dir}")
 
         console.print(f"\n[green]✓ עדכון רבעוני הושלם בהצלחה![/green]")
@@ -339,7 +339,7 @@ class QuarterlyUpdater:
             "previous_date": prev_data["date"],
         }
 
-    def _save_outputs(self, fund: Fund, ranked_base: list, ranked_potential: list, comparison: dict, prev_data: dict) -> None:
+    def _save_outputs(self, fund: Fund, ranked_base: list, ranked_potential: list, comparison: dict, prev_data: dict, updated_stocks: dict) -> None:
         """
         שמירת כל מסמכי הפלט
         """
@@ -417,10 +417,21 @@ class QuarterlyUpdater:
                         f"{s['old_score']:.2f} | {new_score:.2f} | {weight_change} |\n"
                     )
 
-        # 4. Save updated cache files
+        # 4. Save updated cache files — כל מועמד שנבדק, לא רק 10 הזוכים.
+        #    (עד כה נשמרו רק fund.positions; שאר ~40 המועמדים ב-updated_stocks
+        #    נשארו עם cache ישן מריצה קודמת למרות שהנתונים בזיכרון רעננים.)
         from build_fund import save_stock_to_cache
-        for pos in fund.positions:
-            save_stock_to_cache(pos.stock, self.cache_dir)
+        for stock in updated_stocks.values():
+            save_stock_to_cache(stock, self.cache_dir)
+
+        # 4b. Snapshots — אחרי רענון ה-cache למעלה (snapshot קורא מהדיסק),
+        #     לפני deploy כדי שהפריסה בסוף הריצה הזו תכלול אותם.
+        try:
+            from build_fund import generate_stock_snapshots
+            generate_stock_snapshots(list(updated_stocks.keys()), self.cache_dir, self.output_dir / "snapshot")
+        except Exception as e:
+            logger.error(f"Snapshot generation failed entirely during update: {e}")
+            console.print("[yellow]⚠ יצירת snapshots נכשלה, ממשיך[/yellow]")
 
         # 5. Append to CHANGELOG.md
         from utils.changelog import append_to_changelog

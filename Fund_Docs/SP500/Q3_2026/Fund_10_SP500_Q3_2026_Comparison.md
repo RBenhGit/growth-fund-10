@@ -1,39 +1,36 @@
 # השוואה רבעונית — Fund_10_SP500_Q3_2026
 
-עדכון מ: Fund_10_SP500_Q3_2026 (2026-07-11)
-עדכון ל: Fund_10_SP500_Q3_2026 (2026-07-11)
+עדכון מ: Fund_10_SP500_Q3_2026 (2026-09-04)
+עדכון ל: Fund_10_SP500_Q3_2026 (2026-09-14)
 
 ## סיכום שינויים
 
-- מניות שנוספו: 4
-- מניות שהוסרו: 4
-- מניות שנשארו: 6
+- מניות שנוספו: 1
+- מניות שהוסרו: 1
+- מניות שנשארו: 9
 
 ## מניות חדשות
 
 | סימול | שם | סוג | משקל | ציון |
 |-------|-----|-----|------|------|
-| WELL.US | Welltower Inc | בסיס | 10.0% | 64.82 |
-| MRK.US | Merck & Company Inc | פוטנציאל | 6.0% | 92.20 |
-| CAH.US | Cardinal Health Inc | פוטנציאל | 4.0% | 87.32 |
-| LLY.US | Eli Lilly and Company | פוטנציאל | 4.0% | 81.95 |
+| CAH.US | Cardinal Health Inc | פוטנציאל | 4.0% | 88.00 |
 
 ## מניות שהוסרו
 
 | סימול | שם | סוג | משקל קודם | ציון קודם |
 |-------|-----|-----|-----------|----------|
-| HWM.US | Howmet Aerospace Inc | בסיס | 10.0% | 87.77 |
-| PLTR.US | Palantir Technologies Inc. | פוטנציאל | 6.0% | 96.90 |
-| APP.US | Applovin Corp | פוטנציאל | 4.0% | 96.52 |
-| GLW.US | Corning Incorporated | פוטנציאל | 4.0% | 96.28 |
+| PLTR.US | Palantir Technologies Inc. | פוטנציאל | 4.0% | 87.43 |
 
 ## מניות שנשארו
 
 | סימול | שם | משקל קודם | משקל חדש | ציון קודם | ציון חדש | שינוי |
 |-------|-----|-----------|----------|-----------|---------|-------|
-| ANET.US | Arista Networks | 18.0% | 16.0% | 93.05 | 83.36 | ↓ |
-| NVDA.US | NVIDIA Corporation | 16.0% | 18.0% | 92.33 | 85.30 | ↑ |
-| NOW.US | ServiceNow Inc | 16.0% | 16.0% | 89.04 | 72.30 | → |
-| IBKR.US | Interactive Brokers Group Inc | 10.0% | 10.0% | 87.91 | 64.00 | → |
-| FTNT.US | Fortinet Inc | 10.0% | 10.0% | 86.34 | 64.84 | → |
-| AMD.US | Advanced Micro Devices Inc | 6.0% | 6.0% | 98.47 | 93.66 | → |
+| NVDA.US | NVIDIA Corporation | 18.0% | 18.0% | 86.21 | 85.00 | → |
+| ANET.US | Arista Networks | 16.0% | 16.0% | 84.92 | 84.52 | → |
+| NOW.US | ServiceNow Inc | 16.0% | 16.0% | 74.90 | 75.37 | → |
+| FTNT.US | Fortinet Inc | 10.0% | 10.0% | 67.85 | 68.52 | → |
+| IBKR.US | Interactive Brokers Group Inc | 10.0% | 10.0% | 63.17 | 63.58 | → |
+| DXCM.US | DexCom Inc | 10.0% | 10.0% | 60.85 | 58.92 | → |
+| STX.US | Seagate Technology PLC | 6.0% | 6.0% | 97.71 | 97.71 | → |
+| AMD.US | Advanced Micro Devices Inc | 6.0% | 6.0% | 92.00 | 92.00 | → |
+| MRK.US | Merck & Company Inc | 4.0% | 4.0% | 92.00 | 92.00 | → |

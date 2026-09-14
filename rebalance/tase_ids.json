@@ -1,0 +1,29 @@
+{
+  "_comment": "מיפוי מזהה IBI מספרי -> סימול TASE. מזהי IBI אינם ניתנים לתמחור ישיר: TASE API מחזיר 403, yfinance אינו מזהה מזהים מספריים, ו-TwelveData symbol_search מחזיר רשימה ריקה עבור מזהה מספרי ועבור שם בעברית. הפתרון: חיפוש TwelveData בשם אנגלי + אימות מול מחיר. כל רשומה כאן אומתה בשתי שיטות בלתי תלויות (חיפוש בשם, והשוואת מחיר מול yfinance) אלא אם צוין אחרת.",
+  "_verified_on": "2026-08-31",
+  "_schema": "ibi_id: {ticker, name, verified, note}",
+
+  "1081124": {"ticker": "ESLT", "name": "Elbit Systems Ltd.", "verified": true,
+              "note": "מופיע גם במפה הסטטית של Portfolio_Dashboard"},
+  "161018":  {"ticker": "DORL", "name": "Doral Group Renewable Energy", "verified": true,
+              "note": "חיפוש 'Doral' + מחיר 6931 מול 6850"},
+  "175018":  {"ticker": "DANE", "name": "Danel (Adir Yeoshua) Ltd.", "verified": true,
+              "note": "חיפוש 'Danel' + מחיר 41830 מול 42050"},
+  "273011":  {"ticker": "NICE", "name": "Nice Ltd.", "verified": true,
+              "note": "מחיר 32130 מול 32100 (0.09%), מניית TA-125"},
+  "585018":  {"ticker": "KEN",  "name": "Kenon Holdings Ltd.", "verified": true,
+              "note": "חיפוש 'Kenon' + מחיר 19290 מול 19710"},
+  "1081843": {"ticker": "PRSK", "name": "Prashkovsky Investments & Co.", "verified": true,
+              "note": "חיפוש 'Prashkovsky' + מחיר 12070 מול 12730"},
+  "1104488": {"ticker": "MGOR", "name": "Mega Or Holdings Ltd.", "verified": true,
+              "note": "חיפוש 'Mega Or' + מחיר 43800 מול 43960"},
+  "1159029": {"ticker": "ARGO", "name": "Argo Properties N.V.", "verified": true,
+              "note": "חיפוש 'Argo Properties' + מחיר 12840 מול 13060"},
+  "1175611": {"ticker": "TRPZ", "name": "Turpaz Industries Ltd.", "verified": true,
+              "note": "חיפוש 'Turpaz' + מחיר 5800 מול 5804, מניית TA-125"},
+
+  "224014":  {"ticker": null, "name": null, "verified": false,
+              "note": "לא זוהה. מחיר 26510 אגורות. חיפוש בשם לא הניב התאמה ודאית. יש להוסיף ידנית סימול .TA"},
+  "1144575": {"ticker": null, "name": null, "verified": false,
+              "note": "קרן סל על מדד ת\"א 85 (ת.תוצרת/תכ.ס85). מחיר 1834 אגורות. קרנות סל של תכלית לא מוחזרות עם מחיר ב-yfinance. יש להוסיף ידנית סימול .TA"}
+}

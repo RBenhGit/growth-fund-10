@@ -35,7 +35,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 from rich.console import Console
 from rich.panel import Panel
-from rich.progress import Progress, SpinnerColumn, TextColumn
+from rich.progress import Progress, SpinnerColumn, TextColumn, BarColumn, MofNCompleteColumn
 
 from config import settings
 from utils.date_utils import get_quarter_and_year, format_fund_name, get_current_date_string, get_fund_output_dir
@@ -65,6 +65,7 @@ def parse_arguments():
   python build_fund.py --index SP500 --no-cache
   python build_fund.py --index SP500 --update
   python build_fund.py --index SP500 --update --dry-run
+  python build_fund.py --index SP500 --quarter Q3 --year 2026 --deploy-only
         """
     )
 
@@ -113,6 +114,12 @@ def parse_arguments():
         help="תצוגה מקדימה בלבד (ללא שמירת קבצים, למצב --update)"
     )
 
+    parser.add_argument(
+        "--deploy-only",
+        action="store_true",
+        help="פריסת מסמכים קיימים ל-Google Drive בלבד (ללא בנייה מחדש)"
+    )
+
     return parser.parse_args()
 
 
@@ -159,6 +166,87 @@ def save_stock_to_cache(stock, cache_dir):
     except Exception as e:
         logger.error(f"Failed to save {stock.symbol} to cache: {e}")
         raise
+
+
+def generate_stock_snapshots(symbols, cache_dir, snapshot_dir):
+    """
+    יצירת דוח HTML (snapshot) לכל סימול, ב-Fund_Docs/{INDEX}/{QUARTER}/snapshot/.
+
+    שימוש חוזר בקוד המבחן ה-Claude Code stock-snapshot: כל snapshot נקרא מחדש
+    מ-cache_dir בדיסק (לא מאובייקט Stock בזיכרון) — כך אותה פונקציה עובדת זהה
+    הן לבנייה מלאה (~500 מניות) והן לעדכון רבעוני (~50 מניות), ומחייבת שה-cache
+    יהיה טרי לפני הקריאה (תכונה מובנית בחתימה, לא כלל שהקורא צריך לזכור).
+
+    כישלון עבור סימול בודד אינו עוצר את הריצה (רק לוג + דילוג); כישלון גורף
+    (למשל import נכשל) נתפס ומוחזר כסיכום ריק, ואינו מפיל את הבנייה/העדכון.
+
+    Args:
+        symbols: רשימת סימולים בפורמט מקווקו, למשל "AAPL.US"
+        cache_dir: תיקיית cache/stocks_data
+        snapshot_dir: תיקיית היעד, למשל Fund_Docs/SP500/Q3_2026/snapshot
+
+    Returns:
+        dict: {"ok": int, "failed": int, "failed_symbols": list[str]}
+    """
+    import sys as _sys
+
+    summary = {"ok": 0, "failed": 0, "failed_symbols": []}
+
+    skill_dir = Path(__file__).parent / ".claude" / "skills" / "stock-snapshot" / "scripts"
+    if str(skill_dir) not in _sys.path:
+        _sys.path.insert(0, str(skill_dir))
+
+    try:
+        # generate_snapshot.py's own module-level code inserts the sibling
+        # chart skill's scripts dir onto sys.path and imports build_chart_data
+        # from it into its own namespace — so import everything through
+        # generate_snapshot, not generate_chart directly. Importing
+        # `from generate_chart import build_chart_data` first would fail:
+        # nothing has added the chart skill's scripts dir to sys.path yet.
+        from generate_snapshot import build_chart_data, recompute_eligibility, render_html
+        from utils.cache_loader import load_cached_stock
+    except Exception as e:
+        logger.error(f"Snapshot generation unavailable — could not import skill modules: {e}")
+        return summary
+
+    snapshot_dir.mkdir(parents=True, exist_ok=True)
+
+    with Progress(
+        SpinnerColumn(),
+        TextColumn("[progress.description]{task.description}"),
+        BarColumn(),
+        MofNCompleteColumn(),
+        console=console,
+    ) as progress:
+        task = progress.add_task("[cyan]יצירת snapshots...", total=len(symbols))
+        for symbol in symbols:
+            try:
+                cache_file = cache_dir / f"{symbol.replace('.', '_')}.json"
+                chart_data = build_chart_data(cache_file)
+                stock = load_cached_stock(symbol, cache_dir)
+                if stock is None:
+                    raise ValueError("cache file present but failed to load as Stock")
+                elig = recompute_eligibility(stock)
+                html_out = render_html(stock, chart_data, elig)
+                out_path = snapshot_dir / f"{chart_data['ticker']}.html"
+                out_path.write_text(html_out, encoding="utf-8")
+                summary["ok"] += 1
+            except Exception as e:
+                summary["failed"] += 1
+                summary["failed_symbols"].append(symbol)
+                logger.warning(f"Snapshot failed for {symbol}: {e}")
+            progress.advance(task)
+
+    console.print(
+        f"  [green]✓[/green] {summary['ok']} snapshots נוצרו"
+        + (f", [yellow]{summary['failed']} נכשלו[/yellow]" if summary["failed"] else "")
+    )
+    if summary["failed_symbols"]:
+        shown = summary["failed_symbols"][:20]
+        more = "..." if summary["failed"] > 20 else ""
+        logger.warning(f"Snapshot failures ({summary['failed']}): {shown}{more}")
+
+    return summary
 
 
 from utils.dedup import get_base_company_name, select_stocks_skip_duplicates
@@ -978,6 +1066,19 @@ def build_fund(index_name: str, quarter: str, year: int, use_cache: bool):
         if not cache_verification_passed:
             console.print("[yellow]⚠ Cache verification found issues - scores may not be persisted correctly[/yellow]")
 
+    # ===== שלב 15 (best-effort, לא חוסם): יצירת דוחות Snapshot לכל מניה =====
+    # מחוץ ל-Progress/steps 1-14 בכוונה: הצעדים הקודמים מפילים RuntimeError
+    # ומבטלים את כל הריצה בכשל; שלב זה חייב להיות non-fatal גם כשלם, לא רק
+    # לכל מניה בנפרד — כשל HTML לא יפיל בנייה שכבר עלתה ~300-600K credits.
+    try:
+        snapshot_dir = output_dir / "snapshot"
+        symbols = [s.symbol for s in builder.all_stocks]
+        console.print(f"\n[cyan]יצירת snapshots עבור {len(symbols)} מניות...[/cyan]")
+        generate_stock_snapshots(symbols, cache_dir, snapshot_dir)
+    except Exception as e:
+        logger.error(f"Snapshot generation step failed entirely: {e}")
+        console.print("[yellow]⚠ שלב יצירת snapshots נכשל, ממשיך לפריסה[/yellow]")
+
     console.print("[green]✓[/green] בניית קרן הושלמה בהצלחה!")
     console.print(f"[yellow]מסמכים נשמרו ב:[/yellow] {output_dir}")
 
@@ -1017,7 +1118,8 @@ def main():
     use_cache = settings.USE_CACHE and not args.no_cache
 
     # בדיקת תקינות הגדרות
-    if not validate_settings():
+    # --deploy-only לא ניגש ל-API כלל, ולכן לא דורש מפתחות תקינים
+    if not args.deploy_only and not validate_settings():
         sys.exit(1)
 
     # חישוב רבעון ושנה
@@ -1029,6 +1131,26 @@ def main():
     except ValueError as e:
         console.print(f"[red]שגיאה:[/red] {e}")
         sys.exit(1)
+
+    # פריסה בלבד: מעלה מסמכים קיימים ל-Google Drive ללא בנייה מחדש
+    if args.deploy_only:
+        output_dir = get_fund_output_dir(settings.OUTPUT_DIR, args.index, quarter, year)
+        console.print("[bold]פרמטרים:[/bold]")
+        console.print("  מצב: [cyan]פריסה בלבד (deploy-only)[/cyan]")
+        console.print(f"  מדד: [cyan]{args.index}[/cyan]")
+        console.print(f"  רבעון: [cyan]{quarter}[/cyan]")
+        console.print(f"  שנה: [cyan]{year}[/cyan]")
+        console.print(f"  תיקיית מקור: [cyan]{output_dir}[/cyan]")
+        console.print()
+
+        if not output_dir.exists():
+            console.print(
+                f"[red]שגיאה:[/red] תיקיית המסמכים לא נמצאה: {output_dir}\n"
+                "[dim]הרץ בנייה או עדכון תחילה, או ציין --quarter/--year אחרים.[/dim]"
+            )
+            sys.exit(1)
+
+        sys.exit(0 if deploy_fund_docs(output_dir) else 1)
 
     # הצגת פרמטרים
     mode = "עדכון רבעוני (LTM)" if args.update else "בנייה מלאה"

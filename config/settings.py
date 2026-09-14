@@ -95,9 +95,26 @@ class Settings:
     USE_CACHE = os.getenv("USE_CACHE", "true").lower() == "true"
     DEBUG_MODE = os.getenv("DEBUG_MODE", "false").lower() == "true"
 
-    # Google Drive deployment path (optional)
-    # Set to the local path where Google Drive for Desktop mounts your target folder.
-    # Example: C:\Users\ranbe\My Drive\Fund_10
+    # ====================================================================
+    # Google Drive deployment (optional)
+    # ====================================================================
+    # Two backends, checked in this order by utils/deploy.py:
+    #
+    #   1. GOOGLE_DRIVE_RCLONE_REMOTE — an rclone remote + path, e.g.
+    #      "Home_Computer:Fund_10". Works headless on Linux; the preferred
+    #      backend on this machine.
+    #   2. GOOGLE_DRIVE_DEPLOY_PATH — a local absolute path where a Drive
+    #      client (Drive for Desktop, or an rclone FUSE mount) exposes the
+    #      target folder, e.g. C:\Users\ranbe\My Drive\Fund_10 on Windows.
+    #
+    # If neither is set, deployment is a silent no-op.
+    #
+    # NOTE: values are read verbatim here and validated in utils/deploy.py, so
+    # that a bad value can never break `import config`.
+    GOOGLE_DRIVE_RCLONE_REMOTE: Optional[str] = (
+        os.getenv("GOOGLE_DRIVE_RCLONE_REMOTE") or None
+    )
+
     GOOGLE_DRIVE_DEPLOY_PATH: Optional[Path] = (
         Path(os.getenv("GOOGLE_DRIVE_DEPLOY_PATH"))
         if os.getenv("GOOGLE_DRIVE_DEPLOY_PATH")
@@ -106,6 +123,10 @@ class Settings:
 
     # משקלות קרן (קבועים) - 10 מניות: 6 בסיס + 4 פוטנציאל
     FUND_WEIGHTS = [0.18, 0.16, 0.16, 0.10, 0.10, 0.10, 0.06, 0.06, 0.04, 0.04]
+
+    # שיעור מזומן שנשמר בצד בעת איזון מחדש של תיק (2%)
+    # התקציב הזמין לחלוקה = שווי התיק + מזומן פנוי, בניכוי שיעור זה.
+    REBALANCE_CASH_BUFFER = float(os.getenv("REBALANCE_CASH_BUFFER", "0.02"))
 
     # מספר שנים לחישוב צמיחה לבסיס (CAGR over 4 periods = 5 data points)
     BASE_GROWTH_YEARS = 5

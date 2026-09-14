@@ -1,15 +1,20 @@
 {
-  "timestamp": "2026-07-11T03:06:53.630509",
+  "timestamp": "2026-08-23T06:53:39.234761",
   "index": "SP500",
   "quarter": "Q3",
   "year": 2026,
   "total_constituents": 503,
-  "loaded": 484,
-  "failed": 15,
+  "loaded": 482,
+  "failed": 17,
   "failures": {
     "not_found": [],
     "api_error": [],
     "financial_validation": [
+      {
+        "symbol": "EQR.US",
+        "name": "Equity Residential",
+        "reason": "Invalid financial data (see logs for details)"
+      },
       {
         "symbol": "PSKY.US",
         "name": "Paramount Skydance Corporation Class B Common Stock",
@@ -17,6 +22,11 @@
       }
     ],
     "pricing_validation": [
+      {
+        "symbol": "EA.US",
+        "name": "Electronic Arts Inc",
+        "reason": "Invalid pricing data (see logs for details)"
+      },
       {
         "symbol": "BK.US",
         "name": "The Bank of New York Mellon Corporation",

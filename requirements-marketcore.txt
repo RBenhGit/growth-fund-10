@@ -1,0 +1,6 @@
+# Optional: the shared marketcore data package, for US_FINANCIAL_DATA_SOURCE=marketcore
+# and/or TASE_FINANCIAL_DATA_SOURCE=marketcore. Needs Python 3.12 or newer.
+# The default sources do not need it.
+#
+# Pinned to a commit of RBenhGit/InvestiGraph (packages/marketcore).
+marketcore @ git+https://github.com/RBenhGit/InvestiGraph@e64db627b314235f1f8618918b9acf5374af579b#subdirectory=packages/marketcore

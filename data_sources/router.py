@@ -9,6 +9,7 @@ from .base_data_source import BaseDataSource
 from .alphavantage_api import AlphaVantageSource
 from .twelvedata_api import TwelveDataSource
 from .yfinance_source import YFinanceSource
+from .marketcore_source import MarketcoreSource
 from config import settings
 
 logger = logging.getLogger(__name__)
@@ -106,6 +107,13 @@ class DataSourceRouter:
         else:
             raise ValueError(f"Unsupported index: {index_name}")
 
+        # marketcore supplies financial statements only, never prices
+        if source_name == "marketcore":
+            raise ValueError(
+                f"marketcore supplies financial data only and cannot be the pricing source for {index_name}.\n"
+                f"marketcore מספק נתונים פיננסיים בלבד, לא מחירים"
+            )
+
         # yfinance is special - doesn't need API key
         if source_name == "yfinance":
             self.logger.info(f"שימוש ב-yfinance למחירי {index_name} (חינמי)")
@@ -148,6 +156,7 @@ class DataSourceRouter:
             "alphavantage": settings.ALPHAVANTAGE_API_KEY,
 
             "twelvedata": settings.TWELVEDATA_API_KEY,
+            "marketcore": settings.TWELVEDATA_API_KEY,  # marketcore's Twelve Data adapter
             "yfinance": True  # No API key needed
         }
         return bool(api_key_map.get(source_name))
@@ -161,7 +170,7 @@ class DataSourceRouter:
         calls share the same credit counter and rate limiter.
 
         Args:
-            source_name: שם המקור (alphavantage, twelvedata, yfinance)
+            source_name: שם המקור (alphavantage, twelvedata, yfinance, marketcore)
 
         Returns:
             BaseDataSource: instance מוכן לשימוש
@@ -173,6 +182,13 @@ class DataSourceRouter:
         if source_name in self._instance_cache:
             self.logger.debug(f"Reusing cached {source_name} instance")
             return self._instance_cache[source_name]
+
+        # marketcore (opt-in) shares the fund's TwelveDataSource instance, so both
+        # count credits against the same per-minute limiter.
+        if source_name == "marketcore":
+            instance = MarketcoreSource(twelvedata_source=self._create_source("twelvedata"))
+            self._instance_cache[source_name] = instance
+            return instance
 
         source_map = {
             "alphavantage": AlphaVantageSource,

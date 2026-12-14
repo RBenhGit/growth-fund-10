@@ -299,6 +299,7 @@ Unregister-ScheduledTask -TaskName "FundBuild_Feb25" -TaskPath "\FundBuilder\" -
 **Data Sources (Abstract + Implementations):**
 - [data_sources/base_data_source.py](data_sources/base_data_source.py) - Abstract base class defining the data source interface
 - [data_sources/twelvedata_api.py](data_sources/twelvedata_api.py) - TwelveData API (recommended primary source)
+- [data_sources/marketcore_source.py](data_sources/marketcore_source.py) - Opt-in financial source through the shared `marketcore` package (`*_FINANCIAL_DATA_SOURCE=marketcore`, `pip install -r requirements-marketcore.txt`, Python 3.12+). Maps marketcore's `CompanyFundamentals` onto `FinancialData` exactly as `twelvedata_api.py` does; financial data only. It shares the router's `TwelveDataSource` instance for the per-minute limiter, login, index constituents and quarterly statements. marketcore is imported lazily, so the default sources never need it. Its tests run on recorded fixtures with no API calls.
 - [data_sources/yfinance_source.py](data_sources/yfinance_source.py) - Yahoo Finance wrapper (free, recommended for pricing)
 
 **Quarterly Update Components:**

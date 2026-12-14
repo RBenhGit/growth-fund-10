@@ -116,6 +116,24 @@ The system uses **separate data sources** for different data types:
 **Financial Data (FINANCIAL_DATA_SOURCE):**
 - `twelvedata` - TwelveData API (**recommended**)
 - `alphavantage` - Alpha Vantage API (US only)
+- `marketcore` - opt-in: the same Twelve Data statements through the shared
+  [marketcore](https://github.com/RBenhGit/InvestiGraph/tree/main/packages/marketcore)
+  package (see below)
+
+**Trying the shared marketcore package (opt-in):**
+
+```bash
+pip install -r requirements-marketcore.txt   # needs Python 3.12+
+# then in .env, for one market or both:
+TASE_FINANCIAL_DATA_SOURCE=marketcore
+US_FINANCIAL_DATA_SOURCE=marketcore
+```
+
+It returns the same `FinancialData` as `twelvedata` (checked against recorded responses in
+`tests/test_marketcore_source.py`), costs about the same credits (~301 a stock), shares the
+same per-minute limiter, and caches each stock for the day under `cache/marketcore/`.
+Prices still come from the pricing source; quarterly (`--update`) statements and index
+constituents still come from the fund's own Twelve Data source.
 
 **Pricing Data (PRICING_DATA_SOURCE):**
 - `yfinance` - Yahoo Finance (**recommended** - free, no API key needed)

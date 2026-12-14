@@ -35,7 +35,7 @@ class Settings:
     #   - Financial data (fundamentals) vs Pricing data (market prices)
 
     # US Stocks (SP500) - Financial Data
-    # Options: twelvedata, alphavantage
+    # Options: twelvedata, alphavantage, marketcore (opt-in, see requirements-marketcore.txt)
     US_FINANCIAL_DATA_SOURCE = os.getenv("US_FINANCIAL_DATA_SOURCE", "")
 
     # US Stocks (SP500) - Pricing Data
@@ -43,7 +43,7 @@ class Settings:
     US_PRICING_DATA_SOURCE = os.getenv("US_PRICING_DATA_SOURCE", "yfinance")
 
     # TASE Stocks (TA-125) - Financial Data
-    # Options: twelvedata
+    # Options: twelvedata, marketcore (opt-in, see requirements-marketcore.txt)
     TASE_FINANCIAL_DATA_SOURCE = os.getenv("TASE_FINANCIAL_DATA_SOURCE", "")
 
     # TASE Stocks (TA-125) - Pricing Data
@@ -175,7 +175,7 @@ class Settings:
                     "ALPHAVANTAGE_API_KEY must be set in .env when using Alpha Vantage"
                 )
 
-        if cls.FINANCIAL_DATA_SOURCE == "twelvedata":
+        if cls.FINANCIAL_DATA_SOURCE in ("twelvedata", "marketcore"):
             if not cls.TWELVEDATA_API_KEY:
                 raise ValueError(
                     "TWELVEDATA_API_KEY must be set in .env when using Twelve Data"
@@ -230,7 +230,7 @@ class Settings:
         for source in sources_needed:
             if source == "alphavantage" and not cls.ALPHAVANTAGE_API_KEY:
                 missing.append(f"{source} requires ALPHAVANTAGE_API_KEY")
-            elif source == "twelvedata" and not cls.TWELVEDATA_API_KEY:
+            elif source in ("twelvedata", "marketcore") and not cls.TWELVEDATA_API_KEY:
                 missing.append(f"{source} requires TWELVEDATA_API_KEY")
 
 

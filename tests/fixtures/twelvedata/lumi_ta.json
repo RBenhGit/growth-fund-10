@@ -1,0 +1,1031 @@
+{
+ "price": {
+  "meta": {
+   "symbol": "LUMI",
+   "interval": "1week",
+   "currency": "ILA",
+   "exchange_timezone": "Asia/Jerusalem",
+   "exchange": "TASE",
+   "mic_code": "XTAE",
+   "type": "Common Stock"
+  },
+  "values": [
+   {
+    "datetime": "2026-07-13",
+    "open": "6850",
+    "high": "7257",
+    "low": "6798",
+    "close": "7205",
+    "volume": "19396613"
+   },
+   {
+    "datetime": "2026-07-06",
+    "open": "6785",
+    "high": "7020",
+    "low": "6647",
+    "close": "6890",
+    "volume": "19546453"
+   },
+   {
+    "datetime": "2026-06-29",
+    "open": "6631",
+    "high": "6788",
+    "low": "6582",
+    "close": "6775",
+    "volume": "23503001"
+   },
+   {
+    "datetime": "2026-06-22",
+    "open": "6569",
+    "high": "6711",
+    "low": "6489",
+    "close": "6570",
+    "volume": "29225444"
+   },
+   {
+    "datetime": "2026-06-15",
+    "open": "6929",
+    "high": "6940",
+    "low": "6512",
+    "close": "6543",
+    "volume": "37429056"
+   },
+   {
+    "datetime": "2026-06-08",
+    "open": "6600",
+    "high": "6850",
+    "low": "6588",
+    "close": "6829",
+    "volume": "20349577"
+   },
+   {
+    "datetime": "2026-06-01",
+    "open": "7150",
+    "high": "7161",
+    "low": "6592",
+    "close": "6740",
+    "volume": "24062156"
+   },
+   {
+    "datetime": "2026-05-25",
+    "open": "7540",
+    "high": "7625",
+    "low": "7080",
+    "close": "7151",
+    "volume": "25380658"
+   },
+   {
+    "datetime": "2026-05-18",
+    "open": "7068",
+    "high": "7546",
+    "low": "7064",
+    "close": "7460",
+    "volume": "10417048"
+   },
+   {
+    "datetime": "2026-05-11",
+    "open": "7732",
+    "high": "7780",
+    "low": "7060",
+    "close": "7070",
+    "volume": "17168114"
+   },
+   {
+    "datetime": "2026-05-04",
+    "open": "7496",
+    "high": "7890",
+    "low": "7464",
+    "close": "7786",
+    "volume": "24315260"
+   },
+   {
+    "datetime": "2026-04-27",
+    "open": "7514",
+    "high": "7639",
+    "low": "7400",
+    "close": "7496",
+    "volume": "13608546"
+   },
+   {
+    "datetime": "2026-04-20",
+    "open": "7550",
+    "high": "7763",
+    "low": "7506",
+    "close": "7515",
+    "volume": "8445032"
+   },
+   {
+    "datetime": "2026-04-13",
+    "open": "7480",
+    "high": "7710",
+    "low": "7357",
+    "close": "7600",
+    "volume": "12486229"
+   },
+   {
+    "datetime": "2026-04-06",
+    "open": "7000",
+    "high": "7515",
+    "low": "6970",
+    "close": "7515",
+    "volume": "10042538"
+   },
+   {
+    "datetime": "2026-03-30",
+    "open": "7000",
+    "high": "7166",
+    "low": "6769",
+    "close": "7011",
+    "volume": "16106988"
+   },
+   {
+    "datetime": "2026-03-23",
+    "open": "7257",
+    "high": "7469",
+    "low": "7036",
+    "close": "7058",
+    "volume": "19509117"
+   },
+   {
+    "datetime": "2026-03-16",
+    "open": "7249",
+    "high": "7530",
+    "low": "7114",
+    "close": "7365",
+    "volume": "16785879"
+   },
+   {
+    "datetime": "2026-03-09",
+    "open": "7660",
+    "high": "7766",
+    "low": "7177",
+    "close": "7292",
+    "volume": "22085374"
+   },
+   {
+    "datetime": "2026-03-02",
+    "open": "7873",
+    "high": "8041",
+    "low": "7551",
+    "close": "7730",
+    "volume": "24906900"
+   }
+  ],
+  "status": "ok"
+ },
+ "income": {
+  "meta": {
+   "symbol": "LUMI",
+   "name": "Bank Leumi Le-Israel B.M.",
+   "currency": "ILS",
+   "exchange": "TASE",
+   "mic_code": "XTAE",
+   "exchange_timezone": "Asia/Jerusalem",
+   "period": "Annual"
+  },
+  "income_statement": [
+   {
+    "fiscal_date": "2025-12-31",
+    "year": 2026,
+    "sales": 22344000000,
+    "cost_of_goods": null,
+    "gross_profit": null,
+    "operating_expense": {
+     "research_and_development": null,
+     "selling_general_and_administrative": 309000000,
+     "other_operating_expenses": 629000000
+    },
+    "operating_income": null,
+    "non_operating_interest": {
+     "income": null,
+     "expense": null
+    },
+    "other_income_expense": null,
+    "pretax_income": 15582000000,
+    "income_tax": 5670000000,
+    "net_income": 10262000000,
+    "eps_basic": 6.86,
+    "eps_diluted": 6.86,
+    "basic_shares_outstanding": 1495918367,
+    "diluted_shares_outstanding": 1495918367,
+    "ebit": null,
+    "ebitda": null,
+    "net_income_continuous_operations": 10262000000,
+    "minority_interests": 0,
+    "preferred_stock_dividends": null
+   },
+   {
+    "fiscal_date": "2024-12-31",
+    "year": 2025,
+    "sales": 22068000000,
+    "cost_of_goods": null,
+    "gross_profit": null,
+    "operating_expense": {
+     "research_and_development": null,
+     "selling_general_and_administrative": 279000000,
+     "other_operating_expenses": 575000000
+    },
+    "operating_income": null,
+    "non_operating_interest": {
+     "income": null,
+     "expense": null
+    },
+    "other_income_expense": null,
+    "pretax_income": 15491000000,
+    "income_tax": 5422000000,
+    "net_income": 9798000000,
+    "eps_basic": 6.46,
+    "eps_diluted": 6.46,
+    "basic_shares_outstanding": 1516451000,
+    "diluted_shares_outstanding": 1516451000,
+    "ebit": null,
+    "ebitda": null,
+    "net_income_continuous_operations": 9798000000,
+    "minority_interests": 0,
+    "preferred_stock_dividends": null
+   },
+   {
+    "fiscal_date": "2023-12-31",
+    "year": 2024,
+    "sales": 21001000000,
+    "cost_of_goods": null,
+    "gross_profit": null,
+    "operating_expense": {
+     "research_and_development": null,
+     "selling_general_and_administrative": 299000000,
+     "other_operating_expenses": 695000000
+    },
+    "operating_income": null,
+    "non_operating_interest": {
+     "income": null,
+     "expense": null
+    },
+    "other_income_expense": null,
+    "pretax_income": 11901000000,
+    "income_tax": 3988000000,
+    "net_income": 7027000000,
+    "eps_basic": 4.58,
+    "eps_diluted": 4.58,
+    "basic_shares_outstanding": 1535349000,
+    "diluted_shares_outstanding": 1535349000,
+    "ebit": null,
+    "ebitda": null,
+    "net_income_continuous_operations": 7027000000,
+    "minority_interests": 0,
+    "preferred_stock_dividends": null
+   },
+   {
+    "fiscal_date": "2022-12-31",
+    "year": 2023,
+    "sales": 17213000000,
+    "cost_of_goods": null,
+    "gross_profit": null,
+    "operating_expense": {
+     "research_and_development": null,
+     "selling_general_and_administrative": 308000000,
+     "other_operating_expenses": 479000000
+    },
+    "operating_income": null,
+    "non_operating_interest": {
+     "income": null,
+     "expense": null
+    },
+    "other_income_expense": null,
+    "pretax_income": 10896000000,
+    "income_tax": 3564000000,
+    "net_income": 7719000000,
+    "eps_basic": 5.14,
+    "eps_diluted": 5.14,
+    "basic_shares_outstanding": 1500468000,
+    "diluted_shares_outstanding": 1500468000,
+    "ebit": null,
+    "ebitda": null,
+    "net_income_continuous_operations": 7719000000,
+    "minority_interests": -10000000,
+    "preferred_stock_dividends": null
+   },
+   {
+    "fiscal_date": "2021-12-31",
+    "year": 2022,
+    "sales": 15493000000,
+    "cost_of_goods": null,
+    "gross_profit": null,
+    "operating_expense": {
+     "research_and_development": null,
+     "selling_general_and_administrative": 360000000,
+     "other_operating_expenses": 485000000
+    },
+    "operating_income": null,
+    "non_operating_interest": {
+     "income": null,
+     "expense": null
+    },
+    "other_income_expense": null,
+    "pretax_income": 9241000000,
+    "income_tax": 3275000000,
+    "net_income": 6067000000,
+    "eps_basic": 4.15,
+    "eps_diluted": 4.15,
+    "basic_shares_outstanding": 1452896000,
+    "diluted_shares_outstanding": 1452896000,
+    "ebit": null,
+    "ebitda": null,
+    "net_income_continuous_operations": 6067000000,
+    "minority_interests": -39000000,
+    "preferred_stock_dividends": null
+   },
+   {
+    "fiscal_date": "2020-12-31",
+    "year": 2021,
+    "sales": 12974000000,
+    "cost_of_goods": null,
+    "gross_profit": null,
+    "operating_expense": {
+     "research_and_development": null,
+     "selling_general_and_administrative": 348000000,
+     "other_operating_expenses": 516000000
+    },
+    "operating_income": null,
+    "non_operating_interest": {
+     "income": null,
+     "expense": null
+    },
+    "other_income_expense": null,
+    "pretax_income": 3491000000,
+    "income_tax": 1356000000,
+    "net_income": 2122000000,
+    "eps_basic": 1.44,
+    "eps_diluted": 1.44,
+    "basic_shares_outstanding": 1455772000,
+    "diluted_shares_outstanding": 1455772000,
+    "ebit": null,
+    "ebitda": null,
+    "net_income_continuous_operations": 2122000000,
+    "minority_interests": -20000000,
+    "preferred_stock_dividends": null
+   }
+  ]
+ },
+ "cashflow": {
+  "meta": {
+   "symbol": "LUMI",
+   "name": "Bank Leumi Le-Israel B.M.",
+   "currency": "ILS",
+   "exchange": "TASE",
+   "mic_code": "XTAE",
+   "exchange_timezone": "Asia/Jerusalem",
+   "period": "Annual"
+  },
+  "cash_flow": [
+   {
+    "fiscal_date": "2025-12-31",
+    "year": 2026,
+    "operating_activities": {
+     "net_income": 10262000000,
+     "depreciation": null,
+     "deferred_taxes": null,
+     "stock_based_compensation": 4000000,
+     "other_non_cash_items": -1664000000,
+     "accounts_receivable": null,
+     "accounts_payable": null,
+     "other_assets_liabilities": -2190000000,
+     "operating_cash_flow": 6412000000
+    },
+    "investing_activities": {
+     "capital_expenditures": -884000000,
+     "net_intangibles": null,
+     "net_acquisitions": -290000000,
+     "purchase_of_investments": -216990000000,
+     "sale_of_investments": 195038000000,
+     "other_investing_activity": -2069000000,
+     "investing_cash_flow": -25195000000
+    },
+    "financing_activities": {
+     "long_term_debt_issuance": 17909000000,
+     "long_term_debt_payments": -5465000000,
+     "short_term_debt_issuance": null,
+     "common_stock_issuance": null,
+     "common_stock_repurchase": -1232000000,
+     "common_dividends": -3924000000,
+     "other_financing_charges": 73936000000,
+     "financing_cash_flow": 81224000000
+    },
+    "end_cash_position": 151119000000,
+    "income_tax_paid": null,
+    "interest_paid": null,
+    "free_cash_flow": 10466000000
+   },
+   {
+    "fiscal_date": "2024-12-31",
+    "year": 2025,
+    "operating_activities": {
+     "net_income": 9798000000,
+     "depreciation": null,
+     "deferred_taxes": null,
+     "stock_based_compensation": 3000000,
+     "other_non_cash_items": -2337000000,
+     "accounts_receivable": null,
+     "accounts_payable": null,
+     "other_assets_liabilities": 662000000,
+     "operating_cash_flow": 8126000000
+    },
+    "investing_activities": {
+     "capital_expenditures": 291000000,
+     "net_intangibles": null,
+     "net_acquisitions": -168000000,
+     "purchase_of_investments": -192849000000,
+     "sale_of_investments": 224833000000,
+     "other_investing_activity": -3813000000,
+     "investing_cash_flow": 28294000000
+    },
+    "financing_activities": {
+     "long_term_debt_issuance": 7668000000,
+     "long_term_debt_payments": -8008000000,
+     "short_term_debt_issuance": null,
+     "common_stock_issuance": 0,
+     "common_stock_repurchase": -682000000,
+     "common_dividends": -2569000000,
+     "other_financing_charges": 45662000000,
+     "financing_cash_flow": 42071000000
+    },
+    "end_cash_position": 150641000000,
+    "income_tax_paid": null,
+    "interest_paid": null,
+    "free_cash_flow": 14302000000
+   },
+   {
+    "fiscal_date": "2023-12-31",
+    "year": 2024,
+    "operating_activities": {
+     "net_income": 7027000000,
+     "depreciation": null,
+     "deferred_taxes": null,
+     "stock_based_compensation": 7000000,
+     "other_non_cash_items": -1834000000,
+     "accounts_receivable": null,
+     "accounts_payable": null,
+     "other_assets_liabilities": 133000000,
+     "operating_cash_flow": 5333000000
+    },
+    "investing_activities": {
+     "capital_expenditures": -792000000,
+     "net_intangibles": null,
+     "net_acquisitions": -2000000,
+     "purchase_of_investments": -178817000000,
+     "sale_of_investments": 116056000000,
+     "other_investing_activity": 2925000000,
+     "investing_cash_flow": -60630000000
+    },
+    "financing_activities": {
+     "long_term_debt_issuance": 10758000000,
+     "long_term_debt_payments": -6874000000,
+     "short_term_debt_issuance": null,
+     "common_stock_issuance": 0,
+     "common_stock_repurchase": -600000000,
+     "common_dividends": -2081000000,
+     "other_financing_charges": 18823000000,
+     "financing_cash_flow": 20026000000
+    },
+    "end_cash_position": 102471000000,
+    "income_tax_paid": null,
+    "interest_paid": null,
+    "free_cash_flow": -966000000
+   },
+   {
+    "fiscal_date": "2022-12-31",
+    "year": 2023,
+    "operating_activities": {
+     "net_income": 7719000000,
+     "depreciation": null,
+     "deferred_taxes": null,
+     "stock_based_compensation": 4000000,
+     "other_non_cash_items": 749000000,
+     "accounts_receivable": null,
+     "accounts_payable": null,
+     "other_assets_liabilities": 1924000000,
+     "operating_cash_flow": 10396000000
+    },
+    "investing_activities": {
+     "capital_expenditures": -653000000,
+     "net_intangibles": null,
+     "net_acquisitions": -1031000000,
+     "purchase_of_investments": -123207000000,
+     "sale_of_investments": 116850000000,
+     "other_investing_activity": -3200000000,
+     "investing_cash_flow": -11241000000
+    },
+    "financing_activities": {
+     "long_term_debt_issuance": 11435000000,
+     "long_term_debt_payments": -61000000,
+     "short_term_debt_issuance": null,
+     "common_stock_issuance": 2736000000,
+     "common_stock_repurchase": 0,
+     "common_dividends": -1665000000,
+     "other_financing_charges": 40023000000,
+     "financing_cash_flow": 52468000000
+    },
+    "end_cash_position": 180637000000,
+    "income_tax_paid": null,
+    "interest_paid": null,
+    "free_cash_flow": 5327000000
+   },
+   {
+    "fiscal_date": "2021-12-31",
+    "year": 2022,
+    "operating_activities": {
+     "net_income": 6067000000,
+     "depreciation": null,
+     "deferred_taxes": null,
+     "stock_based_compensation": 0,
+     "other_non_cash_items": 334000000,
+     "accounts_receivable": null,
+     "accounts_payable": null,
+     "other_assets_liabilities": -1857000000,
+     "operating_cash_flow": 4544000000
+    },
+    "investing_activities": {
+     "capital_expenditures": -364000000,
+     "net_intangibles": null,
+     "net_acquisitions": -442000000,
+     "purchase_of_investments": -108058000000,
+     "sale_of_investments": 112309000000,
+     "other_investing_activity": 855000000,
+     "investing_cash_flow": 4300000000
+    },
+    "financing_activities": {
+     "long_term_debt_issuance": 2262000000,
+     "long_term_debt_payments": -3096000000,
+     "short_term_debt_issuance": null,
+     "common_stock_issuance": 0,
+     "common_stock_repurchase": 0,
+     "common_dividends": -1997000000,
+     "other_financing_charges": 103070000000,
+     "financing_cash_flow": 100239000000
+    },
+    "end_cash_position": 194225000000,
+    "income_tax_paid": null,
+    "interest_paid": null,
+    "free_cash_flow": 4655000000
+   },
+   {
+    "fiscal_date": "2020-12-31",
+    "year": 2021,
+    "operating_activities": {
+     "net_income": 2122000000,
+     "depreciation": null,
+     "deferred_taxes": null,
+     "stock_based_compensation": 0,
+     "other_non_cash_items": -140000000,
+     "accounts_receivable": null,
+     "accounts_payable": null,
+     "other_assets_liabilities": 462000000,
+     "operating_cash_flow": 2444000000
+    },
+    "investing_activities": {
+     "capital_expenditures": -583000000,
+     "net_intangibles": null,
+     "net_acquisitions": -67000000,
+     "purchase_of_investments": -139701000000,
+     "sale_of_investments": 133859000000,
+     "other_investing_activity": -2878000000,
+     "investing_cash_flow": -9370000000
+    },
+    "financing_activities": {
+     "long_term_debt_issuance": 4986000000,
+     "long_term_debt_payments": -8248000000,
+     "short_term_debt_issuance": null,
+     "common_stock_issuance": 0,
+     "common_stock_repurchase": -250000000,
+     "common_dividends": -297000000,
+     "other_financing_charges": 84355000000,
+     "financing_cash_flow": 80546000000
+    },
+    "end_cash_position": 132616000000,
+    "income_tax_paid": null,
+    "interest_paid": null,
+    "free_cash_flow": 4963000000
+   }
+  ]
+ },
+ "balance_sheet": {
+  "meta": {
+   "symbol": "LUMI",
+   "name": "Bank Leumi Le-Israel B.M.",
+   "currency": "ILS",
+   "exchange": "TASE",
+   "mic_code": "XTAE",
+   "exchange_timezone": "Asia/Jerusalem",
+   "period": "Annual"
+  },
+  "balance_sheet": [
+   {
+    "fiscal_date": "2025-12-31",
+    "year": 2026,
+    "assets": {
+     "current_assets": {
+      "cash": 131904000000,
+      "cash_equivalents": null,
+      "cash_and_cash_equivalents": 154647000000,
+      "other_short_term_investments": null,
+      "accounts_receivable": null,
+      "other_receivables": null,
+      "inventory": null,
+      "prepaid_assets": 290000000,
+      "restricted_cash": null,
+      "assets_held_for_sale": null,
+      "hedging_assets": null,
+      "other_current_assets": null,
+      "total_current_assets": null
+     },
+     "non_current_assets": {
+      "properties": 2942000000,
+      "land_and_improvements": null,
+      "machinery_furniture_equipment": 8818000000,
+      "construction_in_progress": null,
+      "leases": null,
+      "accumulated_depreciation": -7987000000,
+      "goodwill": null,
+      "investment_properties": null,
+      "financial_assets": null,
+      "intangible_assets": null,
+      "investments_and_advances": 176345000000,
+      "other_non_current_assets": null,
+      "total_non_current_assets": null
+     },
+     "total_assets": 872971000000
+    },
+    "liabilities": {
+     "current_liabilities": {
+      "accounts_payable": 1478000000,
+      "accrued_expenses": null,
+      "short_term_debt": null,
+      "deferred_revenue": null,
+      "tax_payable": null,
+      "pensions": null,
+      "other_current_liabilities": null,
+      "total_current_liabilities": null
+     },
+     "non_current_liabilities": {
+      "long_term_provisions": null,
+      "long_term_debt": 44796000000,
+      "provision_for_risks_and_charges": null,
+      "deferred_liabilities": null,
+      "derivative_product_liabilities": 24604000000,
+      "other_non_current_liabilities": null,
+      "total_non_current_liabilities": null
+     },
+     "total_liabilities": 804836000000
+    },
+    "shareholders_equity": {
+     "common_stock": 7072000000,
+     "retained_earnings": 61287000000,
+     "other_shareholders_equity": null,
+     "total_shareholders_equity": 68135000000,
+     "additional_paid_in_capital": 387000000,
+     "treasury_stock": null,
+     "minority_interest": 5000000
+    }
+   },
+   {
+    "fiscal_date": "2024-12-31",
+    "year": 2025,
+    "assets": {
+     "current_assets": {
+      "cash": 137571000000,
+      "cash_equivalents": null,
+      "cash_and_cash_equivalents": 155828000000,
+      "other_short_term_investments": null,
+      "accounts_receivable": null,
+      "other_receivables": null,
+      "inventory": null,
+      "prepaid_assets": 251000000,
+      "restricted_cash": null,
+      "assets_held_for_sale": null,
+      "hedging_assets": null,
+      "other_current_assets": null,
+      "total_current_assets": null
+     },
+     "non_current_assets": {
+      "properties": 2899000000,
+      "land_and_improvements": null,
+      "machinery_furniture_equipment": 8276000000,
+      "construction_in_progress": null,
+      "leases": null,
+      "accumulated_depreciation": -7759000000,
+      "goodwill": null,
+      "investment_properties": null,
+      "financial_assets": null,
+      "intangible_assets": null,
+      "investments_and_advances": 156874000000,
+      "other_non_current_assets": null,
+      "total_non_current_assets": null
+     },
+     "total_assets": 785551000000
+    },
+    "liabilities": {
+     "current_liabilities": {
+      "accounts_payable": 1579000000,
+      "accrued_expenses": null,
+      "short_term_debt": null,
+      "deferred_revenue": null,
+      "tax_payable": null,
+      "pensions": null,
+      "other_current_liabilities": null,
+      "total_current_liabilities": null
+     },
+     "non_current_liabilities": {
+      "long_term_provisions": null,
+      "long_term_debt": 32540000000,
+      "provision_for_risks_and_charges": null,
+      "deferred_liabilities": null,
+      "derivative_product_liabilities": 27752000000,
+      "other_non_current_liabilities": null,
+      "total_non_current_liabilities": null
+     },
+     "total_liabilities": 723888000000
+    },
+    "shareholders_equity": {
+     "common_stock": 7092000000,
+     "retained_earnings": 54949000000,
+     "other_shareholders_equity": null,
+     "total_shareholders_equity": 61663000000,
+     "additional_paid_in_capital": 1590000000,
+     "treasury_stock": null,
+     "minority_interest": 5000000
+    }
+   },
+   {
+    "fiscal_date": "2023-12-31",
+    "year": 2024,
+    "assets": {
+     "current_assets": {
+      "cash": 85930000000,
+      "cash_equivalents": null,
+      "cash_and_cash_equivalents": 105476000000,
+      "other_short_term_investments": null,
+      "accounts_receivable": null,
+      "other_receivables": null,
+      "inventory": null,
+      "prepaid_assets": 233000000,
+      "restricted_cash": null,
+      "assets_held_for_sale": null,
+      "hedging_assets": null,
+      "other_current_assets": null,
+      "total_current_assets": null
+     },
+     "non_current_assets": {
+      "properties": 3344000000,
+      "land_and_improvements": null,
+      "machinery_furniture_equipment": 7985000000,
+      "construction_in_progress": null,
+      "leases": null,
+      "accumulated_depreciation": -7794000000,
+      "goodwill": null,
+      "investment_properties": null,
+      "financial_assets": null,
+      "intangible_assets": null,
+      "investments_and_advances": 191472000000,
+      "other_non_current_assets": null,
+      "total_non_current_assets": null
+     },
+     "total_assets": null
+    },
+    "liabilities": {
+     "current_liabilities": {
+      "accounts_payable": 1303000000,
+      "accrued_expenses": null,
+      "short_term_debt": null,
+      "deferred_revenue": null,
+      "tax_payable": null,
+      "pensions": null,
+      "other_current_liabilities": null,
+      "total_current_liabilities": null
+     },
+     "non_current_liabilities": {
+      "long_term_provisions": null,
+      "long_term_debt": 32764000000,
+      "provision_for_risks_and_charges": null,
+      "deferred_liabilities": null,
+      "derivative_product_liabilities": 26636000000,
+      "other_non_current_liabilities": null,
+      "total_non_current_liabilities": null
+     },
+     "total_liabilities": null
+    },
+    "shareholders_equity": {
+     "common_stock": 7111000000,
+     "retained_earnings": 47720000000,
+     "other_shareholders_equity": null,
+     "total_shareholders_equity": 54502000000,
+     "additional_paid_in_capital": 2250000000,
+     "treasury_stock": null,
+     "minority_interest": 5000000
+    }
+   },
+   {
+    "fiscal_date": "2022-12-31",
+    "year": 2023,
+    "assets": {
+     "current_assets": {
+      "cash": 168621000000,
+      "cash_equivalents": null,
+      "cash_and_cash_equivalents": 186569000000,
+      "other_short_term_investments": null,
+      "accounts_receivable": null,
+      "other_receivables": null,
+      "inventory": null,
+      "prepaid_assets": 207000000,
+      "restricted_cash": null,
+      "assets_held_for_sale": null,
+      "hedging_assets": null,
+      "other_current_assets": null,
+      "total_current_assets": null
+     },
+     "non_current_assets": {
+      "properties": 3130000000,
+      "land_and_improvements": null,
+      "machinery_furniture_equipment": 7801000000,
+      "construction_in_progress": null,
+      "leases": null,
+      "accumulated_depreciation": -7625000000,
+      "goodwill": 0,
+      "investment_properties": null,
+      "financial_assets": null,
+      "intangible_assets": null,
+      "investments_and_advances": 114535000000,
+      "other_non_current_assets": null,
+      "total_non_current_assets": null
+     },
+     "total_assets": null
+    },
+    "liabilities": {
+     "current_liabilities": {
+      "accounts_payable": 1186000000,
+      "accrued_expenses": null,
+      "short_term_debt": null,
+      "deferred_revenue": null,
+      "tax_payable": null,
+      "pensions": null,
+      "other_current_liabilities": null,
+      "total_current_liabilities": null
+     },
+     "non_current_liabilities": {
+      "long_term_provisions": null,
+      "long_term_debt": 28372000000,
+      "provision_for_risks_and_charges": null,
+      "deferred_liabilities": null,
+      "derivative_product_liabilities": 23311000000,
+      "other_non_current_liabilities": null,
+      "total_non_current_liabilities": null
+     },
+     "total_liabilities": null
+    },
+    "shareholders_equity": {
+     "common_stock": 7132000000,
+     "retained_earnings": 42774000000,
+     "other_shareholders_equity": null,
+     "total_shareholders_equity": 49443000000,
+     "additional_paid_in_capital": 2829000000,
+     "treasury_stock": null,
+     "minority_interest": 5000000
+    }
+   },
+   {
+    "fiscal_date": "2021-12-31",
+    "year": 2022,
+    "assets": {
+     "current_assets": {
+      "cash": 183844000000,
+      "cash_equivalents": null,
+      "cash_and_cash_equivalents": 197402000000,
+      "other_short_term_investments": null,
+      "accounts_receivable": null,
+      "other_receivables": null,
+      "inventory": null,
+      "prepaid_assets": 229000000,
+      "restricted_cash": null,
+      "assets_held_for_sale": null,
+      "hedging_assets": null,
+      "other_current_assets": null,
+      "total_current_assets": null
+     },
+     "non_current_assets": {
+      "properties": 3675000000,
+      "land_and_improvements": null,
+      "machinery_furniture_equipment": 8037000000,
+      "construction_in_progress": null,
+      "leases": null,
+      "accumulated_depreciation": -8195000000,
+      "goodwill": 28000000,
+      "investment_properties": null,
+      "financial_assets": null,
+      "intangible_assets": null,
+      "investments_and_advances": 102067000000,
+      "other_non_current_assets": null,
+      "total_non_current_assets": null
+     },
+     "total_assets": null
+    },
+    "liabilities": {
+     "current_liabilities": {
+      "accounts_payable": 1005000000,
+      "accrued_expenses": null,
+      "short_term_debt": null,
+      "deferred_revenue": null,
+      "tax_payable": null,
+      "pensions": null,
+      "other_current_liabilities": null,
+      "total_current_liabilities": null
+     },
+     "non_current_liabilities": {
+      "long_term_provisions": null,
+      "long_term_debt": 16230000000,
+      "provision_for_risks_and_charges": null,
+      "deferred_liabilities": null,
+      "derivative_product_liabilities": 15551000000,
+      "other_non_current_liabilities": null,
+      "total_non_current_liabilities": null
+     },
+     "total_liabilities": null
+    },
+    "shareholders_equity": {
+     "common_stock": 7041000000,
+     "retained_earnings": 37209000000,
+     "other_shareholders_equity": null,
+     "total_shareholders_equity": 42052000000,
+     "additional_paid_in_capital": 184000000,
+     "treasury_stock": null,
+     "minority_interest": 442000000
+    }
+   },
+   {
+    "fiscal_date": "2020-12-31",
+    "year": 2021,
+    "assets": {
+     "current_assets": {
+      "cash": 126765000000,
+      "cash_equivalents": null,
+      "cash_and_cash_equivalents": 136194000000,
+      "other_short_term_investments": null,
+      "accounts_receivable": null,
+      "other_receivables": null,
+      "inventory": null,
+      "prepaid_assets": 244000000,
+      "restricted_cash": null,
+      "assets_held_for_sale": null,
+      "hedging_assets": null,
+      "other_current_assets": null,
+      "total_current_assets": null
+     },
+     "non_current_assets": {
+      "properties": 3898000000,
+      "land_and_improvements": null,
+      "machinery_furniture_equipment": 7698000000,
+      "construction_in_progress": null,
+      "leases": null,
+      "accumulated_depreciation": -7735000000,
+      "goodwill": 30000000,
+      "investment_properties": null,
+      "financial_assets": null,
+      "intangible_assets": null,
+      "investments_and_advances": 108344000000,
+      "other_non_current_assets": null,
+      "total_non_current_assets": null
+     },
+     "total_assets": null
+    },
+    "liabilities": {
+     "current_liabilities": {
+      "accounts_payable": 4311000000,
+      "accrued_expenses": null,
+      "short_term_debt": null,
+      "deferred_revenue": null,
+      "tax_payable": null,
+      "pensions": null,
+      "other_current_liabilities": null,
+      "total_current_liabilities": null
+     },
+     "non_current_liabilities": {
+      "long_term_provisions": null,
+      "long_term_debt": 17234000000,
+      "provision_for_risks_and_charges": null,
+      "deferred_liabilities": null,
+      "derivative_product_liabilities": 17315000000,
+      "other_non_current_liabilities": null,
+      "total_non_current_liabilities": null
+     },
+     "total_liabilities": null
+    },
+    "shareholders_equity": {
+     "common_stock": 7041000000,
+     "retained_earnings": 33178000000,
+     "other_shareholders_equity": null,
+     "total_shareholders_equity": 38095000000,
+     "additional_paid_in_capital": 184000000,
+     "treasury_stock": null,
+     "minority_interest": 431000000
+    }
+   }
+  ]
+ }
+}

@@ -5,6 +5,7 @@ webdriver-manager>=4.0.0
 # Data Processing
 pandas>=2.2.0
 yfinance>=0.2.36
+matplotlib>=3.8.0
 
 # Configuration & Validation
 python-dotenv>=1.0.0

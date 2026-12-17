@@ -43,6 +43,7 @@ htmlcov/
 
 # Logs
 *.log
+logs/deploy_status.txt
 
 # OS files
 .DS_Store

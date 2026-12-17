@@ -132,8 +132,22 @@ US_FINANCIAL_DATA_SOURCE=marketcore
 It returns the same `FinancialData` as `twelvedata` (checked against recorded responses in
 `tests/test_marketcore_source.py`), costs about the same credits (~301 a stock), shares the
 same per-minute limiter, and caches each stock for the day under `cache/marketcore/`.
-Prices still come from the pricing source; quarterly (`--update`) statements and index
-constituents still come from the fund's own Twelve Data source.
+Prices still come from the pricing source; quarterly (`--update`) statements still come from
+the fund's own Twelve Data source. TASE index members come from the TASE Data Hub (below).
+
+**Index members for TASE indexes (TA-125, TA-35):** every build downloads the current
+members from the TASE Data Hub through marketcore (`pip install -r requirements-marketcore.txt`,
+`TASE_DATAHUB_API_KEY`). There is no fallback: if the download fails, the build stops with
+exit code 2 and `logs/index_constituents_status.txt` says `FAILED` and why. The list a run used is
+saved under `cache/index_constituents/` as a record and is never read back for TASE indexes.
+
+**Failure alerts:** when a cron run (`scripts/run_fund.sh`) has a failed step, it mails the
+last lines of the log through `marketcore.notify`, using `IMAP_USER` and `IMAP_APP_PASSWORD`
+(the Gmail app password the Portfolio Dashboard already uses) from the central keys file.
+Without those two settings the run only logs that no alert was sent.
+
+**One central keys file:** keys can live in `~/.config/marketcore/.env` (mode 600, or the path
+in `MARKETCORE_ENV_FILE`), shared by all of the tools. Keys there win over this folder's `.env`.
 
 **Pricing Data (PRICING_DATA_SOURCE):**
 - `yfinance` - Yahoo Finance (**recommended** - free, no API key needed)

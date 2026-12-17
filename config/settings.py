@@ -12,6 +12,15 @@ from typing import Optional
 # override=True מבטיח שערכים מ-.env ידרסו משתני סביבה קיימים
 load_dotenv(override=True)
 
+# קובץ המפתחות המרכזי של כל הכלים (מחוץ למאגר), ~/.config/marketcore/.env
+# Central keys file shared by every tool. Keys in it win over this folder's .env,
+# so a key is changed in one place only. Missing file = old behaviour.
+CENTRAL_ENV_FILE = Path(
+    os.getenv("MARKETCORE_ENV_FILE") or "~/.config/marketcore/.env"
+).expanduser()
+if CENTRAL_ENV_FILE.is_file():
+    load_dotenv(CENTRAL_ENV_FILE, override=True)
+
 
 class Settings:
     """מחלקת הגדרות המערכת"""
@@ -87,6 +96,13 @@ class Settings:
     # Rate limit overrides (0 = auto-detect from API)
     TWELVEDATA_CREDITS_PER_MINUTE = int(os.getenv("TWELVEDATA_CREDITS_PER_MINUTE", "0"))
     TWELVEDATA_MAX_STOCKS_PER_MINUTE = int(os.getenv("TWELVEDATA_MAX_STOCKS_PER_MINUTE", "0"))
+
+    # TASE Data Hub (current index members, every run)
+    TASE_DATAHUB_API_KEY = (
+        os.getenv("TASE_DATAHUB_API_KEY")
+        or os.getenv("TASE_DATA_HUB_API_KEY")
+        or os.getenv("TASE_HUB_API_KEY")
+    )
 
     # הגדרות קרן
     FUND_QUARTER: Optional[str] = os.getenv("FUND_QUARTER") or None

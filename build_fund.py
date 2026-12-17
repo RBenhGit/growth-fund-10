@@ -376,6 +376,7 @@ def build_fund(index_name: str, quarter: str, year: int, use_cache: bool):
     from pathlib import Path
     from data_sources.router import DataSourceRouter
     from data_sources.adapter import DataSourceAdapter
+    from data_sources.index_constituents import fetch_tase_constituents, is_tase_index, write_status
     from data_sources.exceptions import (
         DataSourceError,
         DataSourceConnectionError,
@@ -477,7 +478,28 @@ def build_fund(index_name: str, quarter: str, year: int, use_cache: bool):
             constituents_cache = cache_dir.parent / "index_constituents" / f"{index_name}_{quarter}_{year}.json"
             constituents_cache.parent.mkdir(parents=True, exist_ok=True)
 
-            if use_cache and constituents_cache.exists():
+            if is_tase_index(index_name):
+                # מדדי ת"א: תמיד הרכב עדכני מ-TASE Data Hub. בלי cache ובלי נפילה לרשימה ישנה.
+                # The saved file is a record of what this run used, never read back.
+                try:
+                    constituents = fetch_tase_constituents(index_name)
+                except DataSourceError as e:
+                    console.print(
+                        f"[bold red]❌ לא הצלחתי להוריד את הרכב המדד העדכני מ-TASE Data Hub. "
+                        f"הבנייה נעצרה כדי לא לבנות קרן מרשימה ישנה.[/bold red]\n   {e}"
+                    )
+                    logger.error(f"Index constituents download failed, build stopped: {e}")
+                    write_status(index_name, False, str(e))
+                    sys.exit(2)
+                with open(constituents_cache, "w", encoding="utf-8") as f:
+                    json.dump(constituents, f, ensure_ascii=False, indent=2)
+                trade_date = constituents[0].get("trade_date") if constituents else None
+                write_status(index_name, True, f"{len(constituents)} members, trade date {trade_date}")
+                console.print(
+                    f"  [green]✓[/green] הורדו {len(constituents)} מניות במדד מ-TASE Data Hub"
+                    + (f" (יום מסחר {trade_date})" if trade_date else "")
+                )
+            elif use_cache and constituents_cache.exists():
                 with open(constituents_cache, "r", encoding="utf-8") as f:
                     constituents = json.load(f)
                 console.print(f"  [green]✓[/green] נטענו {len(constituents)} מניות מ-cache")

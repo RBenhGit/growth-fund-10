@@ -371,6 +371,177 @@ tickers already in `cache/stocks_data/` (i.e. ones seen by a prior full build or
 see [CLAUDE.md](CLAUDE.md#claude-code-skills) for details on what each shows and how
 eligibility vs. score freshness differs between them.
 
+## 🗂️ Snapshot Viewer
+
+Every full build and quarterly update writes one snapshot page per evaluated stock into
+`Fund_Docs/{INDEX}/{Q}_{YEAR}/snapshot/`. The **Snapshot Viewer** puts all of them in one
+browsable page: a filterable list on the left, the selected snapshot on the right.
+
+### Opening it
+
+The viewer is a single file: **`Fund_Docs/snapshot_viewer.html`**. Open it in any browser by
+double-clicking it, or from the terminal:
+
+```bash
+python -m utils.snapshot_viewer --open   # rebuild + open in the default browser
+xdg-open Fund_Docs/snapshot_viewer.html  # just open it (Linux)
+```
+
+No server or internet is needed. It reads the snapshot files straight from disk, so keep it
+inside `Fund_Docs/`. Moving it elsewhere breaks the links to the snapshots.
+
+> The two commands above only work **when you're sitting at the server itself**. If you
+> connect from another computer, `--open` / `xdg-open` would try to open a browser *on the
+> server*, not on your screen. Use the remote instructions below instead.
+
+### Opening it from a remote computer
+
+The files live on the **Linux server**, but your browser runs on **your own computer**
+(Windows or Linux). Your browser can't open a file path that exists only on the server, so the
+server shares the folder over a private web connection that only your computer can reach:
+
+1. **On the server:** start a small web server that serves `Fund_Docs/`.
+2. **Between the two machines:** forward that port through your SSH connection.
+3. **On your computer:** open `http://localhost:8765/snapshot_viewer.html` in your browser.
+
+The server listens on `127.0.0.1` (loopback) only. **Nothing is exposed on the network**; the
+only way in is through your SSH connection.
+
+Step 1 is the same for every option. In a terminal **on the server**, run:
+
+```bash
+cd "/home/rbh-home/Desktop/finance/קרן צמיחה 10"
+python3 -m utils.snapshot_viewer --serve
+```
+
+This rebuilds the viewer, then prints the address and keeps running. Leave it running while you
+browse and press **Ctrl+C** to stop. If port 8765 is taken, add `--port 8766` (and use that
+number in every step below).
+
+#### Option A: VS Code Remote-SSH (easiest; Windows or Linux client)
+
+If you're already connected to the server in VS Code (bottom-left corner shows
+`SSH: <server>`):
+
+1. Open a terminal in VS Code (**Terminal → New Terminal**). It runs on the server.
+2. Run the `--serve` command above.
+3. VS Code detects the port and forwards it automatically. A popup offers **Open in Browser**:
+   click it and then add `/snapshot_viewer.html` to the address. Or just open
+   `http://localhost:8765/snapshot_viewer.html` in your browser.
+4. If no popup appears, open the **PORTS** tab (next to *Terminal*), click **Forward a Port**,
+   and type `8765`.
+
+#### Option B: plain SSH tunnel (no VS Code)
+
+**Windows client:** OpenSSH is built into Windows 10/11. In **PowerShell** or **cmd**:
+
+```powershell
+ssh -L 8765:localhost:8765 rbh-home@<server-address>
+```
+
+**Linux client:** in a terminal:
+
+```bash
+ssh -L 8765:localhost:8765 rbh-home@<server-address>
+```
+
+Then, **inside that SSH session** (it's on the server now), run the `--serve` command from step 1.
+On your computer, open `http://localhost:8765/snapshot_viewer.html`. Keep the SSH window open
+while browsing; closing it closes the tunnel.
+
+*Using PuTTY on Windows:* before connecting, go to **Connection → SSH → Tunnels**, enter
+Source port `8765` and Destination `localhost:8765`, click **Add**, then connect and run the
+`--serve` command.
+
+#### Option C: copy the files to your computer (offline, a static copy)
+
+Useful for viewing on a laptop without a connection. Copy the whole `Fund_Docs` folder (the
+viewer needs the `snapshot/` subfolders next to it) and double-click `snapshot_viewer.html`
+locally:
+
+```bash
+# From your computer (PowerShell on Windows, or a Linux terminal)
+scp -r "rbh-home@<server-address>:/home/rbh-home/Desktop/finance/קרן צמיחה 10/Fund_Docs" .
+```
+
+The copy doesn't update. Copy again after the next build or update.
+
+#### Troubleshooting remote access
+
+| Symptom | Cause / fix |
+|---|---|
+| Browser says *"This site can't be reached"* | The `--serve` command isn't running on the server, or the tunnel isn't up. Check both are still open. |
+| `Cannot listen on 127.0.0.1:8765` | Something already uses that port, usually an old `--serve` still running. Stop it, or use `--port 8766` (and change the tunnel and URL to match). |
+| Windows: `bind [127.0.0.1]:8765: Address already in use` | The port is busy **on your computer**. Pick another local port: `ssh -L 9000:localhost:8765 ...` then open `http://localhost:9000/snapshot_viewer.html`. |
+| The list loads but the right pane is blank | You opened the HTML file directly (e.g. downloaded only `snapshot_viewer.html`). It needs the `snapshot/` folders beside it, so use `--serve` or copy all of `Fund_Docs`. |
+| A new build isn't showing | Builds refresh the viewer automatically. Reload the browser page (**Ctrl+F5**). |
+
+`--serve` serves only the `Fund_Docs` folder, read-only. Nothing else on the server (`.env`,
+API keys, cache) is reachable through it.
+
+### When is it updated?
+
+- **Automatically** at the end of every full build and every `--update` (not with `--dry-run`,
+  which writes no snapshots).
+- **Manually** with `python -m utils.snapshot_viewer`. Run this after deleting or adding
+  snapshot folders by hand.
+
+The header shows `built YYYY-MM-DD HH:MM`, the time the list was last refreshed. A snapshot
+created after that time won't be listed until the viewer is rebuilt.
+
+### Using it
+
+| Control | What it does |
+|---|---|
+| **SP500 / TASE125** toggle | Switch index |
+| **Quarter** dropdown | Pick a quarter (newest first). Only quarters that have snapshots are listed. |
+| **Sort** dropdown | *Fund weight* (fund holdings first, largest weight on top, then the rest by score) · *Potential score* · *Base score* · *Ticker A–Z* |
+| **Search** box | Filters by ticker or company name as you type |
+| **All / In fund / Base eligible / Potential eligible** | Narrow the list |
+| **‹ ›** buttons | Previous / next stock in the current list |
+| **Open ↗** | Open the current snapshot in its own tab (full width, printable) |
+
+**Reading a list row:**
+
+```
+NVDA  18%                85.0
+NVIDIA Corporation       B  P
+```
+
+- **18%** (gold tag): the stock is in the fund at this weight. Stocks without a tag were
+  evaluated but not selected.
+- **85.0**: the stock's score. With *Fund weight* sort, a base holding shows its base score;
+  every other stock shows its higher score. With *Base* or *Potential* sort, it shows that
+  score. **—** means the stock was not scored on that axis.
+- **B / P**: Base and Potential eligibility, **green = eligible**, **red = not eligible**.
+  This is recomputed from the cached fundamentals, the same as the badges inside the snapshot.
+
+### Keyboard shortcuts
+
+| Key | Action |
+|---|---|
+| `↑` / `↓` | Previous / next stock |
+| `/` | Jump to the search box |
+| `Enter` (in search) | Open the first match |
+
+### Linking to a specific stock
+
+The address bar updates as you browse, e.g.
+`.../snapshot_viewer.html#SP500/Q3_2026/NVDA`. Bookmark it or open it later to land
+directly on that stock. If the ticker isn't in that quarter, the viewer opens the first stock
+in the list instead.
+
+### Good to know
+
+- On a narrow window or phone, the list collapses behind the **☰** button.
+- Light/dark theme follows your system setting.
+- Folders whose name contains a space (e.g. `Q2_2026 - Copy`) are ignored, the same rule the
+  Drive deploy uses.
+- The viewer is **not** deployed to Google Drive; it's for local use. The individual snapshot
+  files are deployed as before.
+- Only quarters built after the snapshot feature shipped (Q3 2026 onward) have snapshots.
+  Older quarters don't appear in the dropdown.
+
 ## 📁 Project Structure
 
 ```

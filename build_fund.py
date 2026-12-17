@@ -246,6 +246,16 @@ def generate_stock_snapshots(symbols, cache_dir, snapshot_dir):
         more = "..." if summary["failed"] > 20 else ""
         logger.warning(f"Snapshot failures ({summary['failed']}): {shown}{more}")
 
+    # רענון דף ה-viewer הפנימי (Fund_Docs/snapshot_viewer.html) — best-effort,
+    # לעולם לא מפיל בנייה. snapshot_dir = Fund_Docs/{INDEX}/{QUARTER}/snapshot
+    try:
+        from utils.snapshot_viewer import build_viewer
+        viewer = build_viewer(Path(snapshot_dir).parents[2])
+        if viewer:
+            console.print(f"  [green]✓[/green] Snapshot viewer: {viewer}")
+    except Exception as e:
+        logger.warning(f"Snapshot viewer refresh failed: {e}")
+
     return summary
 
 

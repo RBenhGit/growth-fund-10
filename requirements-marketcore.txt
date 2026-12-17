@@ -5,4 +5,4 @@
 #
 # Pinned to a commit of RBenhGit/InvestiGraph (packages/marketcore). This pin is the
 # head of InvestiGraph PR #3; re-pin to its merge commit on main once it is merged.
-marketcore @ git+https://github.com/RBenhGit/InvestiGraph@366238afb9ba8efd60753945b6bf183b811afa14#subdirectory=packages/marketcore
+marketcore @ git+https://github.com/RBenhGit/InvestiGraph@e517b2ccbf9d1a974354b44260c40c3f283a7bbd#subdirectory=packages/marketcore

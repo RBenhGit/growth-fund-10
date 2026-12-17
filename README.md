@@ -141,6 +141,11 @@ members from the TASE Data Hub through marketcore (`pip install -r requirements-
 exit code 2 and `logs/index_constituents_status.txt` says `FAILED` and why. The list a run used is
 saved under `cache/index_constituents/` as a record and is never read back for TASE indexes.
 
+**Failure alerts:** when a cron run (`scripts/run_fund.sh`) has a failed step, it mails the
+last lines of the log through `marketcore.notify`, using `IMAP_USER` and `IMAP_APP_PASSWORD`
+(the Gmail app password the Portfolio Dashboard already uses) from the central keys file.
+Without those two settings the run only logs that no alert was sent.
+
 **One central keys file:** keys can live in `~/.config/marketcore/.env` (mode 600, or the path
 in `MARKETCORE_ENV_FILE`), shared by all of the tools. Keys there win over this folder's `.env`.
 

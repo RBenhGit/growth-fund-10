@@ -82,6 +82,17 @@ esac
 
 if (( failures > 0 )); then
     log "COMPLETED WITH ERRORS ($failures step(s) failed)"
+    # cron כאן לא שולח מייל, אז כשל היה נשאר רק בלוג. התראה במייל דרך marketcore
+    # (IMAP_USER + IMAP_APP_PASSWORD בקובץ המפתחות המרכזי). כשל בשליחה לא משנה את קוד היציאה.
+    if "$PY" -c "import marketcore.notify" >/dev/null 2>&1; then
+        "$PY" -m marketcore.notify \
+            --subject "Fund 10: $MODE run failed ($failures step(s))" \
+            --body "Status per index: logs/index_constituents_status.txt" \
+            --log-file "$LOG_FILE" >> "$LOG_FILE" 2>&1 \
+            || log "failure alert not sent"
+    else
+        log "failure alert not sent: marketcore not installed in this Python"
+    fi
     exit 1
 fi
 

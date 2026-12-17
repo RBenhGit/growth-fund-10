@@ -365,8 +365,8 @@ class TwelveDataSource(BaseDataSource):
         """
         שליפת רשימת רכיבי מדד
 
-        Twelve Data אינו מספק API ייעודי לרכיבי מדד TA-125.
-        נשתמש ברשימת מניות TASE מ-cache או מ-API הבורסה.
+        מדדי ת"א (TASE125, TASE35): הרשימה העדכנית מ-TASE Data Hub בכל ריצה,
+        בלי נפילה לרשימה ישנה. כשל בהורדה עוצר את הריצה.
         עבור SP500 נשתמש ברשימה מ-cache.
 
         Args:
@@ -376,43 +376,27 @@ class TwelveDataSource(BaseDataSource):
             List[Dict]: רשימת מניות
         """
         import json
-        from pathlib import Path
 
-        # Try to load from existing cache first (any quarter)
-        cache_dir = settings.CACHE_DIR / "index_constituents"
-        if cache_dir.exists():
-            for cache_file in sorted(cache_dir.glob(f"{index_name}_*.json"), reverse=True):
-                try:
-                    with open(cache_file, "r", encoding="utf-8") as f:
-                        constituents = json.load(f)
-                    if constituents:
-                        logger.info(f"Loaded {len(constituents)} constituents from cache: {cache_file.name}")
-                        return constituents
-                except Exception:
-                    continue
+        # TASE indexes: always the current list from TASE Data Hub, never an old
+        # cached quarter and never "all TASE stocks". Raises if it can't be fetched.
+        from data_sources.index_constituents import fetch_tase_constituents, is_tase_index
 
-        # Fallback: fetch TASE stock list from Twelve Data
-        if index_name == "TASE125":
-            data = self._api_request("/stocks", {"exchange": "TASE", "type": "Common Stock"})
-            stocks = data.get("data", [])
+        if is_tase_index(index_name):
+            return fetch_tase_constituents(index_name)
 
-            constituents = []
-            for stock in stocks:
-                # Skip numeric-only symbols (not real stock tickers)
-                if stock["symbol"].isdigit():
-                    continue
-                constituents.append({
-                    "symbol": stock["symbol"],
-                    "name": stock.get("name", stock["symbol"]),
-                    "sector": "",
-                    "sub_sector": ""
-                })
-
-            logger.info(f"Fetched {len(constituents)} TASE stocks from Twelve Data")
-            return constituents
-
-        elif index_name == "SP500":
-            # Twelve Data doesn't provide SP500 constituents directly
+        if index_name == "SP500":
+            # Twelve Data doesn't provide SP500 constituents; use a saved list if any.
+            cache_dir = settings.CACHE_DIR / "index_constituents"
+            if cache_dir.exists():
+                for cache_file in sorted(cache_dir.glob(f"{index_name}_*.json"), reverse=True):
+                    try:
+                        with open(cache_file, "r", encoding="utf-8") as f:
+                            constituents = json.load(f)
+                        if constituents:
+                            logger.info(f"Loaded {len(constituents)} constituents from cache: {cache_file.name}")
+                            return constituents
+                    except Exception:
+                        continue
             raise RuntimeError(
                 "Twelve Data does not provide S&P 500 index constituents. "
                 "Use cached data or another source."

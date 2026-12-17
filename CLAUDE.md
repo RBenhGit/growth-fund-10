@@ -963,6 +963,32 @@ cost, pure local computation over data already sitting in the cache.
   sees zero behavior change. Reported as one aggregated `"snapshot/ (N files)"` row in the
   deploy summary, not one row per file.
 
+### Snapshot viewer (internal)
+
+[utils/snapshot_viewer.py](utils/snapshot_viewer.py) writes `Fund_Docs/snapshot_viewer.html` — one
+self-contained page for browsing every `snapshot/*.html` across indexes and quarters: a sidebar
+(index toggle, quarter picker, search, filters for in-fund / base-eligible / potential-eligible,
+sort by fund weight or score) and an iframe showing the selected snapshot. ↑/↓ steps through the
+list, `/` focuses search, and `#SP500/Q3_2026/NVDA` deep-links to a ticker.
+
+The list metadata (name, eligibility badges, scores) is parsed from each snapshot's own HTML, so it
+always matches what the snapshot shows. Fund weights come from the quarter's `_Update.md`. The page
+is rebuilt automatically at the end of `generate_stock_snapshots()` (best-effort, never fails a
+build), or manually:
+
+```bash
+python -m utils.snapshot_viewer          # rebuild
+python -m utils.snapshot_viewer --open   # rebuild and open in the browser
+```
+
+It loads snapshots by relative path, so it works straight from disk. It is not deployed to Drive.
+
+**Remote viewing.** The repo lives on a Linux server but is usually viewed from another machine
+(Windows or Linux), where `file://` paths and `--open` don't apply. `--serve [--port 8765]` serves
+`Fund_Docs/` read-only on **127.0.0.1 only** (never `0.0.0.0`). The client reaches it through
+VS Code Remote-SSH's automatic port forwarding or `ssh -L 8765:localhost:8765`. Full user steps are
+in README.md → "Opening it from a remote computer".
+
 ## Configuration
 
 Create a `.env` file in the project root (see [.env.template](.env.template) for full template):

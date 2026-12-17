@@ -30,9 +30,18 @@ from config import settings
 logger = logging.getLogger(__name__)
 console = Console()
 
-# Timeouts (seconds) for rclone subprocesses
-RCLONE_PROBE_TIMEOUT = 30
+# Timeouts (seconds) for rclone subprocesses.
+# The probe gets 120s, not 30s: rclone's built-in OAuth client shares one Google
+# quota across all rclone users, so Drive routinely answers "rateLimitExceeded"
+# and rclone's pacer backs off ~16s+ before retrying. A 30s cap turned that normal
+# back-off into a spurious "deploy FAILED" (observed 2026-11-26: a 35.6s probe).
+RCLONE_PROBE_TIMEOUT = 120
 RCLONE_COPY_TIMEOUT = 300
+
+# Remotes already probed successfully in this process. deploy-all deploys ~10
+# folders; probing once instead of per folder avoids extra calls against the
+# rate-limited quota (each extra call is another chance to be throttled).
+_probed_remotes: set = set()
 
 # "C:\..." / "D:/..." — a drive-letter path
 _WINDOWS_PATH_RE = re.compile(r"^[A-Za-z]:[\\/]")
@@ -96,18 +105,27 @@ def _deploy_via_rclone(output_dir: Path, remote: str) -> Deployed:
 
     # Preflight against the remote ROOT (not the target subfolder, which may not
     # exist yet) so auth problems are reported as auth problems.
-    probe = subprocess.run(
-        ["rclone", "lsd", f"{remote_name}:"],
-        capture_output=True,
-        text=True,
-        timeout=RCLONE_PROBE_TIMEOUT,
-    )
-    if probe.returncode != 0:
-        raise DeployError(
-            f"rclone cannot reach remote '{remote_name}:'.\n"
-            f"{probe.stderr.strip()}\n"
-            f"If the token is empty or expired, run:  rclone config reconnect {remote_name}:"
-        )
+    if remote_name not in _probed_remotes:
+        try:
+            probe = subprocess.run(
+                ["rclone", "lsd", f"{remote_name}:"],
+                capture_output=True,
+                text=True,
+                timeout=RCLONE_PROBE_TIMEOUT,
+            )
+        except subprocess.TimeoutExpired:
+            raise DeployError(
+                f"rclone did not answer within {RCLONE_PROBE_TIMEOUT}s when probing "
+                f"'{remote_name}:'. Usually Google Drive rate limiting or a network "
+                "problem rather than an auth problem; the daily deploy will retry."
+            )
+        if probe.returncode != 0:
+            raise DeployError(
+                f"rclone cannot reach remote '{remote_name}:'.\n"
+                f"{probe.stderr.strip()}\n"
+                f"If the token is empty or expired, run:  rclone config reconnect {remote_name}:"
+            )
+        _probed_remotes.add(remote_name)
 
     # Mirror Fund_Docs/<INDEX>/<Q_YEAR>/ under the remote. rclone paths are
     # always forward-slash, hence as_posix().

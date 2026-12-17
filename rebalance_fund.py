@@ -76,7 +76,7 @@ def parse_arguments():
 שני פורמטי קלט נתמכים, הזיהוי אוטומטי:
 
 1. ייצוא IBI (20 עמודות בעברית) - מזוהה לפי העמודות "מספר נייר" ו-"שער".
-   ניירות ת"א מזוהים לפי המזהה המספרי דרך rebalance/tase_ids.json.
+   ניירות ת"א מומרים לטיקר לפי מספר הנייר, חי מ-TASE Data Hub בכל ריצה.
 
 2. CSV פשוט:
      symbol,quantity
@@ -311,11 +311,12 @@ def main():
     # מזהי IBI שלא זוהו: האחזקה נעדרת מהתקציב ולכן התוצאה שגויה
     if portfolio.unresolved:
         console.print(Panel(
-            "[bold red]מזהי ניירות ת\"א שלא זוהו[/bold red]\n\n"
+            "[bold red]מזהי ניירות ת\"א שלא הומרו לטיקר[/bold red]\n\n"
             + "\n".join(f"  • {u}" for u in portfolio.unresolved)
             + "\n\n[dim]אחזקות אלה אינן נכללות בתקציב, ולכן התקציב קטן מהאמיתי\n"
               "וייווצרו הוראות מכירה מיותרות.\n"
-              "יש להוסיף את הסימול ל-rebalance/tase_ids.json ולהריץ שוב.[/dim]",
+              "הסיבה מופיעה באזהרה למעלה. ההמרה נעשית חי מ-TASE Data Hub,\n"
+              "ואין טבלה ידנית להשלמה.[/dim]",
             border_style="red",
         ))
         return 1

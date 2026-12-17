@@ -9,6 +9,7 @@ build is noticed.
 from __future__ import annotations
 
 import logging
+import re
 from datetime import date
 from typing import Dict, List, Optional
 
@@ -36,6 +37,10 @@ EXPECTED_MEMBERS = {
 }
 
 MAX_AGE_DAYS = 10
+
+# The English TASE symbol that Twelve Data (with exchange=TASE) and Yahoo (SYMBOL.TA)
+# both use. A Hebrew symbol means the hub answered in Hebrew: no price source knows it.
+_ENGLISH_SYMBOL = re.compile(r"^[A-Z0-9][A-Z0-9.\-]{0,11}$")
 
 
 class IndexConstituentsError(DataSourceError):
@@ -108,6 +113,14 @@ def fetch_tase_constituents(
             f"(security numbers: {ids}). Stopping."
         )
 
+    not_english = [m for m in members if not _ENGLISH_SYMBOL.match(m.symbol.upper())]
+    if not_english:
+        ids = ", ".join(f"{m.security_id} ({m.symbol})" for m in not_english[:10])
+        raise DataSourceDataQualityError(
+            f"{len(not_english)} members of {hub_name} came without an English ticker "
+            f"that Twelve Data and Yahoo recognise: {ids}. Stopping."
+        )
+
     traded = composition.trade_day()
     today = today or date.today()
     if traded is not None and (today - traded).days > MAX_AGE_DAYS:
@@ -125,7 +138,10 @@ def fetch_tase_constituents(
     )
     return [
         {
-            "symbol": m.symbol,
+            "symbol": m.symbol.upper(),
+            "twelvedata_symbol": m.symbol.upper(),
+            "twelvedata_exchange": "TASE",
+            "yahoo_symbol": f"{m.symbol.upper()}.TA",
             "name": m.name or m.symbol,
             "sector": "",
             "sub_sector": "",

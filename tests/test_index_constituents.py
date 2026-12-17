@@ -108,6 +108,22 @@ def test_members_without_symbol_stop():
         ic.fetch_tase_constituents("TASE125", client=client, today=TODAY)
 
 
+def test_members_with_hebrew_symbols_stop():
+    """A Hebrew symbol means the hub answered in Hebrew; no price source knows it."""
+    client = FakeClient(_composition(symbol=lambda i: "לאומי" if i == 5 else f"S{i}"))
+    with pytest.raises(DataSourceDataQualityError, match="English ticker"):
+        ic.fetch_tase_constituents("TASE125", client=client, today=TODAY)
+
+
+def test_each_member_carries_twelvedata_and_yahoo_tickers():
+    members = ic.fetch_tase_constituents(
+        "TASE125", client=FakeClient(_composition()), today=TODAY
+    )
+    assert members[0]["twelvedata_symbol"] == "S0"
+    assert members[0]["twelvedata_exchange"] == "TASE"
+    assert members[0]["yahoo_symbol"] == "S0.TA"
+
+
 def test_old_list_stops():
     client = FakeClient(_composition(trade_date="2026-10-01"))
     with pytest.raises(DataSourceDataQualityError, match="days old"):

@@ -188,36 +188,102 @@ def test_ibi_format_is_detected(tmp_path):
     assert detect_ibi_format(plain) is False
 
 
-def test_ibi_routes_us_and_tase_by_currency_column(tmp_path):
+class _Ticker:
+    def __init__(self, symbol):
+        self.ticker = f"{symbol}.TA"
+
+
+class FakeLookup:
+    """Stands in for marketcore's live TaseTickerLookup (no network, no key)."""
+
+    def __init__(self, mapping=None, error=None):
+        self.mapping = {"1081124": "ESLT"} if mapping is None else mapping
+        self.error = error
+        self.calls = []
+
+    def resolve(self, ids):
+        from marketcore.sources.tase_datahub import TaseTickerError
+
+        ids = list(ids)
+        self.calls.append(ids)
+        if self.error:
+            raise self.error
+        missing = [i for i in ids if i not in self.mapping]
+        if missing:
+            raise TaseTickerError(f"cannot convert {', '.join(missing)}", missing)
+        return {i: _Ticker(self.mapping[i]) for i in ids}
+
+
+@pytest.fixture
+def fake_lookup(monkeypatch):
+    lookup = FakeLookup()
+    monkeypatch.setattr("rebalance.ibi_csv.default_lookup", lambda: lookup)
+    return lookup
+
+
+def test_ibi_routes_us_and_tase_by_currency_column(tmp_path, fake_lookup):
     from rebalance.ibi_csv import parse_ibi_csv
     holdings, warnings, unresolved = parse_ibi_csv(_ibi(tmp_path, IBI_US, IBI_TA))
 
     assert [(h.symbol, h.quantity) for h in holdings["SP500"]] == [("NVDA.US", 105)]
     assert [(h.symbol, h.quantity) for h in holdings["TASE125"]] == [("ESLT.TA", 7)]
     assert unresolved == []
+    assert fake_lookup.calls == [["1081124"]]  # one lookup for all TASE rows
 
 
-def test_ibi_unknown_tase_id_is_reported_not_dropped(tmp_path):
-    """מזהה לא מוכר חייב להיות מדווח: אחזקה חסרה מקטינה את התקציב בשקט"""
+def test_ibi_unknown_tase_id_is_reported_not_dropped(tmp_path, fake_lookup):
+    """מזהה שלא הומר חייב להיות מדווח: אחזקה חסרה מקטינה את התקציב בשקט"""
     from rebalance.ibi_csv import parse_ibi_csv
-    holdings, warnings, unresolved = parse_ibi_csv(_ibi(tmp_path, IBI_UNKNOWN))
+    holdings, warnings, unresolved = parse_ibi_csv(_ibi(tmp_path, IBI_TA, IBI_UNKNOWN))
 
-    assert holdings["TASE125"] == []
+    assert [h.symbol for h in holdings["TASE125"]] == ["ESLT.TA"]
     assert len(unresolved) == 1
     assert "999999" in unresolved[0]
+    assert any("999999" in w for w in warnings)
 
 
-def test_ibi_id_map_entries_are_verified():
-    """כל רשומה פעילה במפה חייבת להיות מסומנת כמאומתת"""
-    from rebalance.ibi_csv import load_tase_id_map
-    id_map = load_tase_id_map()
-    assert id_map, "מפת המזהים ריקה"
-    for ibi_id, entry in id_map.items():
-        assert entry.get("verified") is True, f"{ibi_id} אינו מאומת אך פעיל במפה"
-        assert entry["ticker"].isupper()
+def test_ibi_hub_failure_blocks_every_tase_row(tmp_path):
+    """Data Hub לא זמין: אף נייר ת"א לא מתומחר בניחוש, והסיבה מדווחת"""
+    from marketcore.sources.tase_datahub import TaseDataHubError
+    from rebalance.ibi_csv import parse_ibi_csv
+
+    lookup = FakeLookup(error=TaseDataHubError("HTTP 503: maintenance"))
+    holdings, warnings, unresolved = parse_ibi_csv(
+        _ibi(tmp_path, IBI_US, IBI_TA, IBI_UNKNOWN), lookup=lookup
+    )
+    assert holdings["TASE125"] == []
+    assert [h.symbol for h in holdings["SP500"]] == ["NVDA.US"]
+    assert len(unresolved) == 2
+    assert any("HTTP 503" in w for w in warnings)
 
 
-def test_ibi_routed_through_load_portfolio_csv(tmp_path):
+def test_ibi_ids_once_wrong_in_the_old_table_come_from_the_hub(tmp_path):
+    """
+    The hand-made table had 5 of 9 tickers wrong (checked against TASE on
+    2026-12-17). The parser now takes whatever the hub says for each number.
+    """
+    from rebalance.ibi_csv import parse_ibi_csv
+
+    hub = {"161018": "ONE", "175018": "IBI", "585018": "HARL",
+           "1081843": "MTAV", "1159029": "TASE"}
+    rows = [IBI_TA.replace("1081124", sid) for sid in hub]
+    holdings, _, unresolved = parse_ibi_csv(
+        _ibi(tmp_path, *rows), lookup=FakeLookup(hub)
+    )
+    assert unresolved == []
+    assert [h.symbol for h in holdings["TASE125"]] == [
+        "ONE.TA", "IBI.TA", "HARL.TA", "MTAV.TA", "TASE.TA"
+    ]
+
+
+def test_no_hand_made_ticker_table_is_left():
+    from pathlib import Path
+    import rebalance
+
+    assert not (Path(rebalance.__file__).parent / "tase_ids.json").exists()
+
+
+def test_ibi_routed_through_load_portfolio_csv(tmp_path, fake_lookup):
     """הזיהוי האוטומטי חייב לעבוד גם דרך נקודת הכניסה הרגילה"""
     result = load_portfolio_csv(_ibi(tmp_path, IBI_US, IBI_TA), SYMBOL_MAP,
                                 cash_overrides={"SP500": 5000.0, "TASE125": 2000000.0})

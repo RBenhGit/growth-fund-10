@@ -791,23 +791,23 @@ a non-TTY stdin (cron) defaults to 0 rather than hanging.
 
 ### TASE numeric IDs
 
-IBI identifies Israeli securities by numeric ID (`1081124`), which **cannot be priced directly**.
-Three resolution routes were tested and failed:
+IBI identifies Israeli securities by security number (`1081124`), which no price source accepts.
+On every run the number is converted **live** through marketcore's `TaseTickerLookup`: the TASE
+Data Hub index-components route (asked in English) gives each member's security number, ISIN and
+English symbol, which is the ticker both price sources use (Twelve Data `ESLT` with
+`exchange=TASE`, Yahoo `ESLT.TA`). The lookup must load TA-125, and adds TA-SME60 and the All-Share index when the hub gives them
+(`TASE_DATAHUB_LOOKUP_INDICES`) and is cached for 6 hours.
 
-| Route | Result |
-|---|---|
-| TASE public API (`api.tase.co.il`) | HTTP 403 |
-| yfinance `<id>.TA` | empty response |
-| TwelveData `symbol_search` by ID **or Hebrew name** | `{"data": [], "status": "ok"}` |
+There is **no hand-made table**. The old `rebalance/tase_ids.json` was deleted on 2026-12-17: 5 of
+its 9 "verified" tickers were wrong when checked against TASE (161018 is ONE, 175018 IBI, 585018
+HARL, 1081843 MTAV, 1159029 TASE). Do not reintroduce one.
 
-What **does** work is TwelveData `symbol_search` by **English** name (`Turpaz` → `TRPZ`), confirmed
-against the live yfinance price. [rebalance/tase_ids.json](rebalance/tase_ids.json) caches these
-mappings; every active entry carries `verified: true` and a note recording both confirmations, and a
-test asserts no unverified entry is ever active.
-
-An unresolved ID **blocks the run with exit 1** rather than being skipped: a missing holding shrinks
-the budget silently and fabricates SELL orders across the whole sleeve. Add the ticker to the JSON
-and re-run.
+An unconverted number **blocks the run with exit 1** rather than being skipped: a missing holding
+shrinks the budget silently and fabricates SELL orders across the whole sleeve. The warning above
+the red panel says why (not a member of the lookup indices, Data Hub unavailable, no key). ETFs,
+bonds and foreign shares are not index members, so the "Indices - Basic" Data Hub product cannot
+convert them; a Data Hub product that lists all securities can be plugged in with
+`TASE_DATAHUB_SECURITIES_PATH`.
 
 > Price-matching against `cache/stocks_data/` was tried and **rejected** — it mis-identified two
 > holdings (a TA-85 ETF matched to an unrelated stock at 4%). Do not reintroduce it as a fallback.
@@ -817,7 +817,7 @@ and re-run.
 SP500 + 26 TASE symbols currently, with no overlap). Resolution order: explicit `.US`/`.TA` suffix →
 historical map → error. A bare ticker in neither map is **rejected, not guessed** — a wrong sleeve
 would corrupt that sleeve's budget. Numeric IBI IDs are rejected with a message pointing at the
-alphabetic `.TA` ticker (the ID→ticker map lives in the sibling `Portfolio_Dashboard` project).
+alphabetic `.TA` ticker (an IBI export is converted live, see above).
 
 ### Algorithm
 
@@ -873,7 +873,6 @@ rebalance/
     routing.py                 # symbol → index, from historical fund composition
     portfolio_csv.py           # CSV ingestion + validation (auto-detects IBI vs plain)
     ibi_csv.py                 # IBI broker export parser
-    tase_ids.json              # IBI numeric ID → TASE ticker (verified entries only)
     pricing.py                 # deduped live price fetch (union of held ∪ target)
     distributor.py             # pure algorithm — no I/O, no network
     report_html.py             # self-contained HTML report

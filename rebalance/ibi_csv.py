@@ -13,11 +13,12 @@
    בקובץ שנבדק). לכן **אין להשתמש בעמודה זו** - היא מערבבת מטבעות.
    החישוב מתבצע תמיד מ-``כמות × שער`` במטבע המקורי.
 
-מזהי IBI מספריים אינם ניתנים לתמחור ישיר; ראה tase_ids.json.
+מזהי IBI מספריים (מספר נייר בבורסה) מומרים לטיקר בכל ריצה, חי מ-TASE Data Hub
+דרך marketcore (TaseTickerLookup). אין טבלה ידנית: נייר שלא הומר מדווח ועוצר את
+הריצה, כי אחזקה חסרה מקטינה את התקציב בשקט.
 """
 
 import csv
-import json
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -35,21 +36,49 @@ COL_ID = "מספר נייר"
 CURRENCY_ILS = "שקל"
 CURRENCY_USD = "דולר"
 
-_IDS_PATH = Path(__file__).parent / "tase_ids.json"
 
 
-def load_tase_id_map() -> Dict[str, dict]:
-    """טוען את מפת מזהי IBI -> סימול; רשומות לא מאומתות מסוננות החוצה"""
-    if not _IDS_PATH.is_file():
-        return {}
-    data = json.loads(_IDS_PATH.read_text(encoding="utf-8"))
-    return {
-        key: value
-        for key, value in data.items()
-        if not key.startswith("_")
-        and isinstance(value, dict)
-        and value.get("ticker")
-    }
+def default_lookup():
+    """המרה חיה ממספר נייר לטיקר (marketcore). מוחלף בבדיקות."""
+    from marketcore.sources.tase_datahub import TaseTickerLookup
+
+    return TaseTickerLookup()
+
+
+def _resolve_tase_ids(
+    ids: List[str], lookup
+) -> Tuple[Dict[str, str], List[str], Optional[str]]:
+    """
+    ממיר מספרי נייר לטיקר TICKER.TA. מחזיר (מיפוי, לא-הומרו, סיבת כשל כללית).
+
+    כשל כללי (אין מפתח, Data Hub לא זמין, marketcore לא מותקן) מסמן את כל
+    הניירות כלא-הומרו עם הסיבה, כדי שהריצה תיעצר ולא תתומחר בניחוש.
+    """
+    if not ids:
+        return {}, [], None
+    try:
+        from marketcore.sources.base import MissingCredentials
+        from marketcore.sources.tase_datahub import TaseDataHubError, TaseTickerError
+    except ImportError:
+        return {}, list(ids), (
+            "marketcore אינו מותקן, ולכן אי אפשר להמיר מספרי נייר לטיקר. "
+            "יש להריץ pip install -r requirements-marketcore.txt"
+        )
+    try:
+        lookup = lookup if lookup is not None else default_lookup()
+        found = lookup.resolve(ids)
+    except TaseTickerError as exc:
+        missing = set(exc.unmapped)
+        try:
+            found = lookup.resolve([i for i in ids if i not in missing])
+        except (TaseDataHubError, MissingCredentials):
+            found = {}
+        unresolved = [i for i in ids if i not in found]
+        return ({k: v.ticker for k, v in found.items()}, unresolved,
+                f"המרת מספרי נייר לטיקר נכשלה: {exc}")
+    except (TaseDataHubError, MissingCredentials) as exc:
+        return {}, list(ids), f"לא ניתן להמיר מספרי נייר לטיקר מ-TASE Data Hub: {exc}"
+    return {k: v.ticker for k, v in found.items()}, [], None
 
 
 def _find_column(fieldnames, wanted: str) -> Optional[str]:
@@ -84,7 +113,7 @@ def detect_ibi_format(filepath: Path) -> bool:
 
 def parse_ibi_csv(
     filepath: Path,
-    id_map: Optional[Dict[str, dict]] = None,
+    lookup=None,
 ) -> Tuple[Dict[str, List[Holding]], List[str], List[str]]:
     """
     מפרסר ייצוא IBI ומחזיר אחזקות מפוצלות לפי מדד.
@@ -93,7 +122,10 @@ def parse_ibi_csv(
         (holdings, warnings, unresolved)
         holdings:   {"SP500": [...], "TASE125": [...]}
         warnings:   הודעות לא-חוסמות
-        unresolved: מזהי IBI שלא ניתן היה לשייך לסימול
+        unresolved: מזהי IBI שלא הומרו לטיקר (הריצה חייבת להיעצר)
+
+    Args:
+        lookup: ממיר מספר נייר -> טיקר (ברירת מחדל: TaseTickerLookup של marketcore)
 
     Raises:
         FileNotFoundError, ValueError
@@ -102,11 +134,10 @@ def parse_ibi_csv(
     if not filepath.is_file():
         raise FileNotFoundError(f"קובץ התיק לא נמצא: {filepath}")
 
-    id_map = load_tase_id_map() if id_map is None else id_map
-
     holdings: Dict[str, List[Holding]] = {"SP500": [], "TASE125": []}
     warnings: List[str] = []
     unresolved: List[str] = []
+    tase_rows: List[Tuple[str, str, int]] = []  # (מספר נייר, תווית, כמות)
 
     with open(filepath, "r", encoding="utf-8-sig", newline="") as fh:
         reader = csv.DictReader(fh)
@@ -147,21 +178,31 @@ def parse_ibi_csv(
                 )
                 continue
 
-            # --- ניירות ת"א: הסימול בעברית, נדרש מיפוי מהמזהה המספרי ---
+            # --- ניירות ת"א: הסימול בעברית, ההמרה לטיקר לפי מספר הנייר ---
             if CURRENCY_ILS in currency:
-                entry = id_map.get(security_id)
-                if entry and entry.get("ticker"):
-                    holdings["TASE125"].append(
-                        Holding(symbol=f"{entry['ticker'].upper()}.TA",
-                                quantity=int(quantity), index_name="TASE125")
-                    )
-                else:
-                    label = f"{security_id or '?'} ({security_name or symbol_raw})"
+                label = f"{security_id or '?'} ({security_name or symbol_raw})"
+                if not security_id:
                     unresolved.append(label)
+                else:
+                    tase_rows.append((security_id, label, int(quantity)))
                 continue
 
             warnings.append(
                 f"שורה {row_num} ({symbol_raw}): מטבע לא מזוהה '{currency}' - השורה דולגה"
             )
+
+    tickers, _missing, reason = _resolve_tase_ids(
+        list(dict.fromkeys(row[0] for row in tase_rows)), lookup
+    )
+    if reason:
+        warnings.append(reason)
+    for security_id, label, quantity in tase_rows:
+        if security_id in tickers:
+            holdings["TASE125"].append(
+                Holding(symbol=tickers[security_id], quantity=quantity,
+                        index_name="TASE125")
+            )
+        else:
+            unresolved.append(label)
 
     return holdings, warnings, unresolved

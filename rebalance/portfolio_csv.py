@@ -32,6 +32,12 @@ class PortfolioInput:
     free_cash: Dict[str, float] = field(default_factory=dict)
     warnings: List[str] = field(default_factory=list)
     unresolved: List[str] = field(default_factory=list)
+    # ייצוא מיטב בלבד: ניירות שהוחרגו מהתקציב, מחירי הקובץ לגיבוי, פרטי החשבון
+    excluded: list = field(default_factory=list)
+    file_prices: Dict[str, float] = field(default_factory=dict)
+    account: Optional[str] = None
+    report_date: Optional[str] = None
+    source_format: str = "csv"
 
     def holdings_for(self, index_name: str) -> List[Holding]:
         return self.holdings.get(index_name, [])
@@ -78,6 +84,7 @@ def load_portfolio_csv(
     symbol_map: Dict[str, str],
     restrict_to: Optional[str] = None,
     cash_overrides: Optional[Dict[str, float]] = None,
+    ticker_overrides: Optional[Dict[str, str]] = None,
 ) -> PortfolioInput:
     """
     קורא קובץ CSV של תיק ומחזיר אחזקות ומזומן מפוצלים לפי מדד.
@@ -87,6 +94,7 @@ def load_portfolio_csv(
         symbol_map: מפת ניתוב מ-build_symbol_index_map
         restrict_to: הגבלת הריצה למדד יחיד (מאפשר גם שורת CASH ללא סיומת)
         cash_overrides: מזומן מדגלי CLI, למשל {"SP500": 8000.0}
+        ticker_overrides: {מספר נייר: טיקר} לייצוא מיטב (הדגל --ticker)
 
     Raises:
         FileNotFoundError: הקובץ לא קיים
@@ -95,6 +103,34 @@ def load_portfolio_csv(
     filepath = Path(filepath)
     if not filepath.is_file():
         raise FileNotFoundError(f"קובץ התיק לא נמצא: {filepath}")
+
+    # ייצוא מיטב ("טבלת ההחזקות שלי", xlsx) מזוהה אוטומטית
+    from .meitav_export import detect_meitav_format, parse_meitav_export
+
+    if detect_meitav_format(filepath):
+        export = parse_meitav_export(filepath, ticker_overrides=ticker_overrides)
+        result = PortfolioInput(
+            holdings=export.holdings,
+            warnings=list(export.warnings),
+            unresolved=list(export.unresolved),
+            excluded=list(export.excluded),
+            file_prices=dict(export.file_prices),
+            account=export.account,
+            report_date=export.report_date,
+            source_format="meitav",
+        )
+        # מזומן מהקובץ (דולר -> SP500, שקלים -> TASE125 באגורות) + דגלי ה-CLI
+        file_cash = {"SP500": export.cash_usd, "TASE125": export.cash_ils * 100.0}
+        for index_name in INDEX_NAMES:
+            result.holdings.setdefault(index_name, [])
+            result.free_cash[index_name] = (
+                file_cash[index_name] + float((cash_overrides or {}).get(index_name, 0.0))
+            )
+        if restrict_to:
+            for index_name in INDEX_NAMES:
+                if index_name != restrict_to:
+                    result.holdings[index_name] = []
+        return result
 
     # ייצוא IBI מזוהה אוטומטית ומנותב לפרסר הייעודי
     from .ibi_csv import detect_ibi_format, parse_ibi_csv

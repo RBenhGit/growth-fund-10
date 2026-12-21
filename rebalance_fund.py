@@ -10,6 +10,7 @@ Usage:
     python rebalance_fund.py --portfolio portfolio.csv
     python rebalance_fund.py --portfolio portfolio.csv --index SP500
     python rebalance_fund.py --portfolio portfolio.csv --quarter Q3 --year 2026
+    python rebalance_fund.py --portfolio meitav_132631.xlsx meitav_132632.xlsx
 """
 
 import argparse
@@ -43,6 +44,8 @@ from rebalance.distributor import (
     find_target_fund_file,
     load_target_fund,
 )
+from rebalance.meitav_export import detect_meitav_format
+from models.portfolio import PricedSymbol
 from rebalance.portfolio_csv import load_portfolio_csv
 from rebalance.pricing import fetch_prices
 from rebalance.report_html import render_html
@@ -78,7 +81,11 @@ def parse_arguments():
 1. ייצוא IBI (20 עמודות בעברית) - מזוהה לפי העמודות "מספר נייר" ו-"שער".
    ניירות ת"א מומרים לטיקר לפי מספר הנייר, חי מ-TASE Data Hub בכל ריצה.
 
-2. CSV פשוט:
+2. ייצוא מיטב "טבלת ההחזקות שלי" (xlsx) - מזוהה לפי "שם נייר" ו-"שער אחרון".
+   קרנות ותעודות סל אינן נכנסות לתקציב; יתרת הדולר בקובץ נכנסת כמזומן ל-SP500.
+   אפשר להעביר כמה קבצים - כל חשבון מחושב בנפרד ומקבל דוח משלו.
+
+3. CSV פשוט:
      symbol,quantity
      NVDA.US,11
      TASE.TA,33
@@ -90,8 +97,11 @@ def parse_arguments():
         """,
     )
 
-    parser.add_argument("--portfolio", type=str, required=True,
-                        help="נתיב לקובץ CSV של התיק הנוכחי")
+    parser.add_argument("--portfolio", type=str, required=True, nargs="+",
+                        help="קובץ התיק (CSV / ייצוא IBI / ייצוא מיטב). כמה קבצים = "
+                             "כל אחד מחושב בנפרד")
+    parser.add_argument("--ticker", action="append", default=[], metavar="מספר=טיקר",
+                        help="קביעת טיקר לנייר בייצוא מיטב לריצה זו, למשל 00105155=ANET")
     parser.add_argument("--index", type=str, choices=["TASE125", "SP500"],
                         help="הגבלת החישוב למדד יחיד (ברירת מחדל: שני המדדים)")
     parser.add_argument("--quarter", type=str, choices=["Q1", "Q2", "Q3", "Q4"],
@@ -107,7 +117,8 @@ def parse_arguments():
     parser.add_argument("--allow-partial", action="store_true",
                         help="להמשיך גם כשמחיר חסר, תוך נרמול מחדש של המשקלות")
     parser.add_argument("--output", type=str,
-                        help="נתיב קובץ ה-HTML (ברירת מחדל: rebalance_<תאריך>.html)")
+                        help="נתיב קובץ ה-HTML לקובץ תיק יחיד (ברירת מחדל: "
+                             "rebalance_<חשבון>_<תאריך>.html)")
 
     return parser.parse_args()
 
@@ -141,8 +152,10 @@ def resolve_cash(args) -> dict:
     cash_usd = args.cash_usd
     cash_ils = args.cash_ils
 
-    ask_usd = cash_usd is None and args.index != "TASE125"
-    ask_ils = cash_ils is None and args.index != "SP500"
+    # בייצוא מיטב המזומן מגיע מהקובץ עצמו, ולכן לא שואלים (הדגלים עדיין מתווספים)
+    from_files = all(detect_meitav_format(Path(p)) for p in args.portfolio)
+    ask_usd = cash_usd is None and args.index != "TASE125" and not from_files
+    ask_ils = cash_ils is None and args.index != "SP500" and not from_files
 
     if ask_usd or ask_ils:
         console.print("[dim]הזן את המזומן הפנוי בכל מטבע (ניתן גם --cash-usd / --cash-ils):[/dim]")
@@ -263,7 +276,22 @@ def process_sleeve(index_name, portfolio, base_output_dir, args, router):
     console.print(f"[dim]{index_name}: מתמחר {len(symbols)} סימולים…[/dim]")
     prices = fetch_prices(symbols, index_name, router=router)
 
-    return build_sleeve_result(
+    # אחזקה בלי מחיר חי: מחיר הייצוא (מיטב) כגיבוי, עם אזהרה
+    fallback_notes = []
+    for holding in holdings:
+        priced = prices.get(holding.symbol)
+        file_price = portfolio.file_prices.get(holding.symbol, 0.0)
+        if (priced is None or not priced.ok) and file_price > 0:
+            prices[holding.symbol] = PricedSymbol(
+                symbol=holding.symbol, index_name=index_name, price=file_price,
+                name=priced.name if priced else holding.symbol, ok=True,
+            )
+            fallback_notes.append(
+                f"{holding.symbol}: אין מחיר חי - נלקח מחיר הייצוא {file_price:,.2f} "
+                f"(מתאריך הקובץ{' ' + portfolio.report_date if portfolio.report_date else ''})"
+            )
+
+    result = build_sleeve_result(
         index_name=index_name,
         holdings=holdings,
         free_cash=free_cash,
@@ -273,74 +301,93 @@ def process_sleeve(index_name, portfolio, base_output_dir, args, router):
         source_file=target_file.name,
         allow_partial=args.allow_partial,
     )
+    result.warnings = fallback_notes + result.warnings
+    return result
 
 
-def main():
-    args = parse_arguments()
-    base_output_dir = Path(settings.OUTPUT_DIR)
+def parse_ticker_overrides(items) -> dict:
+    """'00105155=ANET' -> {'00105155': 'ANET'}"""
+    overrides = {}
+    for item in items or []:
+        number, sep, ticker = item.partition("=")
+        if not sep or not number.strip() or not ticker.strip():
+            raise ValueError(f"--ticker '{item}': הפורמט הנדרש מספר_נייר=טיקר")
+        overrides[number.strip()] = ticker.strip().upper()
+    return overrides
 
-    console.print(Panel(
-        "[bold cyan]חישוב הוראות איזון תיק[/bold cyan]\n\n"
-        f"תיק: [yellow]{args.portfolio}[/yellow]\n"
-        f"מדדים: [yellow]{args.index or 'SP500 + TASE125'}[/yellow]\n"
-        f"רזרבת מזומן: [yellow]{args.buffer * 100:.0f}%[/yellow]",
-        border_style="cyan",
-    ))
 
-    if not 0 <= args.buffer < 1:
-        console.print(f"[bold red]שגיאה:[/bold red] --buffer חייב להיות בין 0 ל-1 "
-                      f"(התקבל {args.buffer})")
-        return 1
+def print_excluded(portfolio):
+    """טבלת הניירות שלא נכנסו לתקציב (קרנות / תעודות סל)"""
+    if not portfolio.excluded:
+        return
+    table = Table(title="לא נכללו בתקציב (קרנות ותעודות סל)", show_header=True,
+                  header_style="bold")
+    table.add_column("נייר", max_width=34, overflow="ellipsis")
+    table.add_column("מספר", no_wrap=True)
+    table.add_column("שווי", justify="right", no_wrap=True)
+    table.add_column("סיבה", max_width=40, overflow="fold")
+    for item in portfolio.excluded:
+        unit = "$" if item.currency == "USD" else "₪"
+        table.add_row(item.name, item.security_id, f"{unit}{item.value:,.2f}", item.reason)
+    console.print(table)
+    console.print()
 
-    # --- מפת ניתוב מהרכבי הקרן ההיסטוריים ---
-    symbol_map = build_symbol_index_map(base_output_dir)
-    if not symbol_map:
-        console.print("[yellow]⚠ לא נמצאו הרכבי קרן היסטוריים — "
-                      "כל סימול חייב סיומת מפורשת .US או .TA[/yellow]")
 
-    # --- קריאת התיק ---
-    cash_overrides = resolve_cash(args)
-
+def run_portfolio(path: Path, args, base_output_dir, symbol_map, cash_overrides,
+                  ticker_overrides, router, single: bool) -> int:
+    """מחשב ומדפיס את הדוח לקובץ תיק אחד. מחזיר קוד יציאה."""
     portfolio = load_portfolio_csv(
-        Path(args.portfolio), symbol_map,
+        path, symbol_map,
         restrict_to=args.index, cash_overrides=cash_overrides,
+        ticker_overrides=ticker_overrides,
     )
+    title = f"חשבון {portfolio.account}" if portfolio.account else path.name
+    if portfolio.report_date:
+        title += f" · {portfolio.report_date}"
+    console.rule(f"[bold cyan]{title}[/bold cyan]")
+
     for warning in portfolio.warnings:
         console.print(f"[yellow]⚠ {warning}[/yellow]")
 
-    # מזהי IBI שלא זוהו: האחזקה נעדרת מהתקציב ולכן התוצאה שגויה
+    # ניירות שלא זוהו: האחזקה נעדרת מהתקציב ולכן התוצאה שגויה
     if portfolio.unresolved:
         console.print(Panel(
-            "[bold red]מזהי ניירות ת\"א שלא הומרו לטיקר[/bold red]\n\n"
+            "[bold red]ניירות שלא הומרו לטיקר[/bold red]\n\n"
             + "\n".join(f"  • {u}" for u in portfolio.unresolved)
             + "\n\n[dim]אחזקות אלה אינן נכללות בתקציב, ולכן התקציב קטן מהאמיתי\n"
               "וייווצרו הוראות מכירה מיותרות.\n"
-              "הסיבה מופיעה באזהרה למעלה. ההמרה נעשית חי מ-TASE Data Hub,\n"
+              "הסיבה מופיעה באזהרה למעלה. ההמרה נעשית חי בכל ריצה,\n"
               "ואין טבלה ידנית להשלמה.[/dim]",
             border_style="red",
         ))
         return 1
 
-    # --- עיבוד כל מדד ---
-    router = DataSourceRouter()
+    print_excluded(portfolio)
+
     indexes = [args.index] if args.index else list(INDEX_NAMES)
-    sleeves = []
-    for index_name in indexes:
-        sleeves.append(process_sleeve(index_name, portfolio, base_output_dir, args, router))
+    sleeves = [process_sleeve(index_name, portfolio, base_output_dir, args, router)
+               for index_name in indexes]
 
     console.print()
     for sleeve in sleeves:
         print_sleeve(sleeve)
 
     # --- דוח HTML ---
-    output_path = Path(args.output) if args.output else Path(
-        f"rebalance_{datetime.now().strftime('%Y-%m-%d')}.html"
-    )
+    stamp = datetime.now().strftime('%Y-%m-%d')
+    if args.output and single:
+        output_path = Path(args.output)
+    elif portfolio.account:
+        output_path = Path(f"rebalance_{portfolio.account}_{stamp}.html")
+    elif single:
+        output_path = Path(f"rebalance_{stamp}.html")
+    else:
+        output_path = Path(f"rebalance_{path.stem}_{stamp}.html")
     html_text = render_html(
         sleeves=sleeves,
         buffer_pct=args.buffer,
-        portfolio_file=Path(args.portfolio).name,
+        portfolio_file=path.name if not portfolio.account else f"{path.name} (חשבון {portfolio.account})",
         global_warnings=portfolio.warnings,
+        excluded=portfolio.excluded,
     )
     output_path.write_text(html_text, encoding="utf-8")
     console.print(f"[green]✓[/green] הדוח נשמר: [cyan]{output_path}[/cyan]")
@@ -350,6 +397,53 @@ def main():
                       "בשל מחירים חסרים[/bold red]")
         return 1
     return 0
+
+
+def main():
+    args = parse_arguments()
+    base_output_dir = Path(settings.OUTPUT_DIR)
+    paths = [Path(p) for p in args.portfolio]
+
+    console.print(Panel(
+        "[bold cyan]חישוב הוראות איזון תיק[/bold cyan]\n\n"
+        f"תיק: [yellow]{', '.join(p.name for p in paths)}[/yellow]\n"
+        f"מדדים: [yellow]{args.index or 'SP500 + TASE125'}[/yellow]\n"
+        f"רזרבת מזומן: [yellow]{args.buffer * 100:.0f}%[/yellow]",
+        border_style="cyan",
+    ))
+
+    if not 0 <= args.buffer < 1:
+        console.print(f"[bold red]שגיאה:[/bold red] --buffer חייב להיות בין 0 ל-1 "
+                      f"(התקבל {args.buffer})")
+        return 1
+    if args.output and len(paths) > 1:
+        console.print("[bold red]שגיאה:[/bold red] --output מתאים לקובץ תיק יחיד; "
+                      "בכמה קבצים כל דוח נקרא לפי מספר החשבון")
+        return 1
+    ticker_overrides = parse_ticker_overrides(args.ticker)
+
+    # --- מפת ניתוב מהרכבי הקרן ההיסטוריים ---
+    symbol_map = build_symbol_index_map(base_output_dir)
+    if not symbol_map:
+        console.print("[yellow]⚠ לא נמצאו הרכבי קרן היסטוריים — "
+                      "כל סימול חייב סיומת מפורשת .US או .TA[/yellow]")
+
+    cash_overrides = resolve_cash(args)
+    router = DataSourceRouter()
+
+    exit_code = 0
+    for path in paths:
+        try:
+            code = run_portfolio(path, args, base_output_dir, symbol_map, cash_overrides,
+                                 ticker_overrides, router, single=len(paths) == 1)
+        except (ValueError, FileNotFoundError) as exc:
+            if len(paths) == 1:
+                raise
+            console.print(Panel(f"[bold red]שגיאה ב-{path.name}:[/bold red] {exc}",
+                                border_style="red"))
+            code = 1
+        exit_code = max(exit_code, code)
+    return exit_code
 
 
 if __name__ == "__main__":

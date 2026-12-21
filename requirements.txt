@@ -4,7 +4,8 @@ webdriver-manager>=4.0.0
 
 # Data Processing
 pandas>=2.2.0
-yfinance>=0.2.36
+yfinance>=0.2.51   # yf.Search, used by the Meitav export ticker lookup
+openpyxl>=3.1.0   # Meitav xlsx holdings exports
 matplotlib>=3.8.0
 
 # Configuration & Validation

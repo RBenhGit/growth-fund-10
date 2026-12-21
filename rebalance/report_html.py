@@ -347,12 +347,31 @@ def render_action_list(sleeves: List[SleeveResult]) -> str:
     return "".join(blocks)
 
 
+def render_excluded(excluded: list) -> str:
+    """ניירות שלא נכנסו לתקציב: קרנות ותעודות סל קיימות (ייצוא מיטב)"""
+    rows = []
+    for item in excluded:
+        unit = "$" if item.currency == "USD" else "₪"
+        rows.append(
+            f"<tr><td>{_esc(item.name)}</td><td>{_esc(item.security_id)}</td>"
+            f"<td>{unit}{item.value:,.2f}</td><td>{_esc(item.reason)}</td></tr>"
+        )
+    return (
+        '<section class="sleeve"><div class="sleeve-head"><h2>לא נכללו בתקציב</h2></div>'
+        '<div class="notice">קרנות ותעודות סל קיימות נשארות כמו שהן: הן אינן חלק מהתקציב '
+        "ואין לגביהן הוראת קנייה או מכירה.</div>"
+        '<div class="tbl-wrap"><table><thead><tr><th>נייר</th><th>מספר</th><th>שווי בקובץ</th>'
+        f"<th>סיבה</th></tr></thead><tbody>{''.join(rows)}</tbody></table></div></section>"
+    )
+
+
 def render_html(
     sleeves: List[SleeveResult],
     buffer_pct: float,
     portfolio_file: Optional[str] = None,
     generated_at: Optional[str] = None,
     global_warnings: Optional[List[str]] = None,
+    excluded: Optional[list] = None,
 ) -> str:
     """מרכיב את הדוח המלא לקובץ HTML עצמאי"""
     generated_at = generated_at or datetime.now().strftime("%Y-%m-%d %H:%M")
@@ -377,6 +396,8 @@ def render_html(
     body.append(render_action_list(sleeves))
     for sleeve in sleeves:
         body.append(render_sleeve_markup(sleeve))
+    if excluded:
+        body.append(render_excluded(excluded))
 
     body.append(
         '<footer class="notes">'

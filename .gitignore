@@ -70,3 +70,7 @@ fresh_*.json
 # Ad hoc skill output (stock-financials-chart / stock-snapshot default filenames)
 *_financials_chart.html
 *_snapshot.html
+
+# Portfolio rebalance reports and broker exports (personal data)
+rebalance_*.html
+*ACC_*.xlsx

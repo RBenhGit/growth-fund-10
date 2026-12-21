@@ -97,6 +97,9 @@ python rebalance_fund.py --portfolio portfolio.csv --quarter Q3 --year 2026
 # An IBI broker export works directly; free cash is prompted (USD, then shekels)
 python rebalance_fund.py --portfolio ibi_export.csv
 python rebalance_fund.py --portfolio ibi_export.csv --cash-usd 5000 --cash-ils 20000
+
+# Meitav "טבלת ההחזקות שלי" exports: several files, each account computed separately
+python rebalance_fund.py --portfolio acc_A.xlsx acc_B.xlsx
 ```
 See the "Portfolio Rebalancing" section below for the CSV format and the algorithm.
 
@@ -779,7 +782,34 @@ Two unit traps, both verified against a real export:
   checked). **That column mixes currencies and must never be used.** All budgets are computed
   from `quantity × שער` in the security's native currency.
 
-**2. Plain CSV** — `symbol,quantity`, with `CASH.US` / `CASH.TA` rows for free cash. Duplicate
+**2. Meitav export** ("טבלת ההחזקות שלי", xlsx; a tab-separated text copy or CSV also
+works) — detected by the columns `שם נייר` + `שער אחרון`. Parser:
+[rebalance/meitav_export.py](rebalance/meitav_export.py). Several files can be passed to
+`--portfolio`; each is computed on its own and gets `rebalance_<account>_<date>.html`.
+
+- **Existing funds and ETFs are not part of the budget** and get no orders. A foreign row is a
+  fund when its name says ETF/ETN/UCITS or when the live ticker search returns quoteType
+  ETF/MUTUALFUND. A TASE row is a share only if its security number is in the Data Hub index
+  lists (TA-125, TA-SME60, TA-All Share via `TaseTickerLookup`); anything else is excluded and
+  listed in the report. If such a row's name doesn't look like a fund (no תכ./סל/קרן/מחקה…),
+  a warning says so (e.g. a share that left trading) and `--ticker NUM=SYMBOL` includes it.
+  A *general* Data Hub failure (no key, hub down) blocks the run instead of excluding anything.
+- **Foreign rows carry no ticker**, only the name and a Meitav-internal number. The ticker is
+  found live by name ([rebalance/us_ticker_search.py](rebalance/us_ticker_search.py), Yahoo
+  search through `yf.Search`, needs yfinance ≥ 0.2.51): only an EQUITY/fund result with a US
+  ticker (no exchange suffix) whose name contains the holding's first significant word is
+  accepted. No match blocks the run with the exact `--ticker NUM=SYMBOL` to add. No table.
+- **Units**: `שער אחרון` of TASE rows is agorot, `שווי נוכחי במטבע הנייר` is shekels; USD rows
+  are dollars.
+- **Cash**: the `דולר ארה"ב` row is the USD balance (`כמות נוכחית` = dollars) and becomes
+  SP500 free cash; a shekel cash row, if present, becomes TASE125 free cash. The interactive
+  cash prompt is skipped for Meitav files; `--cash-usd/--cash-ils` still add on top.
+- **Prices**: live as always. Some rows have `שער אחרון` = 0; the export price
+  (value ÷ quantity) is used only for a *held* symbol with no live price, with a warning.
+- Account numbers and exports are personal data: `rebalance_*.html` and `*ACC_*.xlsx` are
+  git-ignored, and the tests use made-up data only (`tests/test_meitav_export.py`).
+
+**3. Plain CSV** — `symbol,quantity`, with `CASH.US` / `CASH.TA` rows for free cash. Duplicate
 symbols are summed with a warning; fractional, negative, and non-numeric quantities are rejected by
 row number.
 

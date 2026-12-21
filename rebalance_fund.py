@@ -36,7 +36,6 @@ from rich.panel import Panel
 from rich.table import Table
 
 from config import settings
-from data_sources.router import DataSourceRouter
 from models.portfolio import ACTION_BUY, ACTION_HOLD, ACTION_SELL, AGOROT_PER_SHEKEL
 from rebalance.distributor import (
     build_sleeve_result,
@@ -45,9 +44,8 @@ from rebalance.distributor import (
     load_target_fund,
 )
 from rebalance.meitav_export import detect_meitav_format
-from models.portfolio import PricedSymbol
 from rebalance.portfolio_csv import load_portfolio_csv
-from rebalance.pricing import fetch_prices
+from rebalance.core_market import default_adapter, fetch_core_prices
 from rebalance.report_html import render_html
 from rebalance.routing import INDEX_NAMES, build_symbol_index_map
 
@@ -59,6 +57,9 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 console = Console()
+
+# פער (כשבר) בין מחיר הליבה למחיר בייצוא שמעליו מוצגת אזהרה
+PRICE_GAP_WARN = 0.20
 
 ACTION_STYLES = {ACTION_BUY: "green", ACTION_SELL: "red", ACTION_HOLD: "dim"}
 ACTION_LABELS = {ACTION_BUY: "קנייה", ACTION_SELL: "מכירה", ACTION_HOLD: "ללא שינוי"}
@@ -273,23 +274,24 @@ def process_sleeve(index_name, portfolio, base_output_dir, args, router):
     targets = load_target_fund(target_file)
 
     symbols = collect_symbols(holdings, targets)
-    console.print(f"[dim]{index_name}: מתמחר {len(symbols)} סימולים…[/dim]")
-    prices = fetch_prices(symbols, index_name, router=router)
+    console.print(f"[dim]{index_name}: מתמחר {len(symbols)} סימולים דרך הליבה "
+                  f"(marketcore, Twelve Data)…[/dim]")
+    # כל המחירים מהליבה. אין גיבוי מקומי: מחיר חסר עוצר את המדד.
+    prices = fetch_core_prices(symbols, index_name, adapter=router)
 
-    # אחזקה בלי מחיר חי: מחיר הייצוא (מיטב) כגיבוי, עם אזהרה
+    # בדיקת סבירות מול מחיר הייצוא (מיטב): פער גדול מעיד על יחידות שגויות
+    # (שקלים מול אגורות) או על נייר שזוהה לא נכון. אזהרה בלבד, לא גיבוי.
     fallback_notes = []
     for holding in holdings:
         priced = prices.get(holding.symbol)
         file_price = portfolio.file_prices.get(holding.symbol, 0.0)
-        if (priced is None or not priced.ok) and file_price > 0:
-            prices[holding.symbol] = PricedSymbol(
-                symbol=holding.symbol, index_name=index_name, price=file_price,
-                name=priced.name if priced else holding.symbol, ok=True,
-            )
-            fallback_notes.append(
-                f"{holding.symbol}: אין מחיר חי - נלקח מחיר הייצוא {file_price:,.2f} "
-                f"(מתאריך הקובץ{' ' + portfolio.report_date if portfolio.report_date else ''})"
-            )
+        if priced is not None and priced.ok and file_price > 0:
+            gap = abs(priced.price / file_price - 1.0)
+            if gap > PRICE_GAP_WARN:
+                fallback_notes.append(
+                    f"{holding.symbol}: מחיר הליבה {priced.price:,.2f} רחוק ב-{gap:.0%} "
+                    f"ממחיר הייצוא {file_price:,.2f} - כדאי לבדוק יחידות וזיהוי נייר"
+                )
 
     result = build_sleeve_result(
         index_name=index_name,
@@ -429,7 +431,15 @@ def main():
                       "כל סימול חייב סיומת מפורשת .US או .TA[/yellow]")
 
     cash_overrides = resolve_cash(args)
-    router = DataSourceRouter()
+    try:
+        router = default_adapter()   # ספק Twelve Data של marketcore, מפתח מהקובץ המרכזי
+    except ImportError:
+        console.print("[bold red]שגיאה:[/bold red] marketcore אינו מותקן "
+                      "(pip install -r requirements-marketcore.txt)")
+        return 1
+    except Exception as exc:  # noqa: BLE001 - MissingCredentials ודומיו: עוצרים בקול
+        console.print(f"[bold red]שגיאה:[/bold red] ספק Twelve Data של הליבה אינו זמין: {exc}")
+        return 1
 
     exit_code = 0
     for path in paths:

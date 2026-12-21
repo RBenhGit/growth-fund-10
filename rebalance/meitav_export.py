@@ -20,14 +20,14 @@
 * שורת ``דולר ארה"ב`` היא יתרת מזומן: ``כמות נוכחית`` = סכום הדולרים,
   ``שער אחרון`` = שער הדולר באגורות, והשווי בשקלים.
 * לניירות זרים אין טיקר בקובץ, רק שם ומספר נייר פנימי של מיטב. הטיקר נמצא חי
-  בחיפוש לפי שם (rebalance/us_ticker_search.py).
-* יש שורות עם ``שער אחרון`` = 0. המחיר לחישוב נלקח חי בכל
-  מקרה; מחיר הקובץ (שווי / כמות) משמש רק כגיבוי כשאין מחיר חי, עם אזהרה.
+  בחיפוש לפי שם ב-Twelve Data דרך marketcore (rebalance/core_market.py).
+* יש שורות עם ``שער אחרון`` = 0. המחיר לחישוב תמיד מהליבה; מחיר הקובץ
+  משמש רק לבדיקת סבירות (אזהרה על פער גדול), לעולם לא כגיבוי.
 
 מה לא נכנס לתקציב:
 
 * קרנות ותעודות סל קיימות. נייר זר מסווג כקרן לפי "ETF" בשמו או לפי סוג הנייר
-  שמחזיר החיפוש (ETF / MUTUALFUND). נייר ת"א נחשב מניה רק אם מספר הנייר נמצא
+  שמחזיר החיפוש ב-Twelve Data (ETF / Fund). נייר ת"א נחשב מניה רק אם מספר הנייר נמצא
   ברשימות המדדים של TASE Data Hub (ת"א-125, יתר-60, כל המניות). נייר שאינו שם
   מוחרג ומדווח, ואם שמו אינו נראה כשם קרן נוספת אזהרה (למשל מניה שנמחקה).
 * כשל כללי של Data Hub (אין מפתח, השירות לא זמין) אינו מסווג ניירות כקרנות:
@@ -77,7 +77,7 @@ class MeitavExport:
     cash_usd: float
     cash_ils: float
     excluded: List[ExcludedHolding]
-    file_prices: Dict[str, float]     # סימול קנוני -> מחיר בקובץ (USD / אגורות)
+    file_prices: Dict[str, float]     # סימול קנוני -> מחיר בקובץ (USD / אגורות), לבדיקת סבירות בלבד
     warnings: List[str]
     unresolved: List[str]
 
@@ -225,13 +225,13 @@ def parse_meitav_export(
 
     Args:
         lookup: ממיר מספר נייר ת"א -> טיקר (ברירת מחדל: TaseTickerLookup)
-        ticker_search: name -> TickerMatch|None (ברירת מחדל: חיפוש Yahoo)
+        ticker_search: name -> TickerMatch|None (ברירת מחדל: Twelve Data דרך marketcore)
         ticker_overrides: {מספר נייר: טיקר} מהדגל --ticker, גובר על החיפוש
 
     Raises:
         FileNotFoundError, ValueError
     """
-    from .us_ticker_search import search_us_ticker
+    from .core_market import search_us_ticker
 
     filepath = Path(filepath)
     if not filepath.is_file():
@@ -305,7 +305,7 @@ def parse_meitav_export(
                 if match.is_fund:
                     result.excluded.append(ExcludedHolding(
                         name, security_id, quantity, value, "USD",
-                        f"קרן ({match.quote_type}, {match.symbol})"))
+                        f"קרן ({match.instrument_type}, {match.symbol})"))
                     continue
                 symbol = match.symbol
             canonical = f"{symbol}.US"

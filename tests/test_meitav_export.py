@@ -14,7 +14,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from rebalance.meitav_export import detect_meitav_format, parse_meitav_export
-from rebalance.us_ticker_search import TickerMatch, search_us_ticker
+from rebalance.core_market import TickerMatch, fetch_core_prices, search_us_ticker
 
 HEADER = ["שווי נוכחי במטבע הנייר", "אחוז מהתיק", "כמות נוכחית", "שער אחרון", "מטבע", "שם נייר"]
 
@@ -91,7 +91,7 @@ class FakeLookup:
 def fake_search(name):
     known = {"Arista Networks Inc": "ANET", "Welltower Inc": "WELL"}
     if name in known:
-        return TickerMatch(symbol=known[name], quote_type="EQUITY", name=name)
+        return TickerMatch(symbol=known[name], instrument_type="Common Stock", name=name)
     return None
 
 
@@ -172,17 +172,44 @@ def test_unknown_us_name_blocks_and_override_fixes(tmp_path):
     assert [(h.symbol, h.quantity) for h in result.holdings["SP500"]] == [("MYST.US", 10)]
 
 
+class FakeAdapter:
+    """Stands in for marketcore's TwelveDataAdapter (no network, no key)."""
+
+    def __init__(self, quotes=None, search=None, error=None):
+        self.quotes = quotes or {}
+        self.search = search or {}
+        self.error = error
+        self.calls = []
+
+    def _get(self, endpoint, **params):
+        self.calls.append((endpoint, params))
+        if self.error:
+            raise self.error
+        if endpoint == "quote":
+            return self.quotes[params["symbol"]]
+        if endpoint == "symbol_search":
+            for key, rows in self.search.items():
+                if key in params["symbol"]:
+                    return {"data": rows}
+            return {"data": []}
+        raise AssertionError(endpoint)
+
+
+def _us(symbol, name, kind="Common Stock", country="United States", currency="USD"):
+    return {"symbol": symbol, "instrument_name": name, "instrument_type": kind,
+            "country": country, "currency": currency}
+
+
 def test_loader_routes_meitav_and_cash(tmp_path, monkeypatch):
     from rebalance.portfolio_csv import load_portfolio_csv
 
     monkeypatch.setattr("rebalance.meitav_export.default_lookup", lambda: FakeLookup())
-    monkeypatch.setattr("rebalance.us_ticker_search._search_quotes", lambda q: [
-        {"symbol": "ANET", "quoteType": "EQUITY", "longname": "Arista Networks, Inc."},
-    ] if "Arista" in q else [
-        {"symbol": "WELL", "quoteType": "EQUITY", "longname": "Welltower Inc."},
-    ])
+    adapter = FakeAdapter(search={"Arista": [_us("ANET", "Arista Networks, Inc.")],
+                                  "Welltower": [_us("WELL", "Welltower Inc.", kind="REIT")]})
+    monkeypatch.setattr("rebalance.core_market.default_adapter", lambda: adapter)
     portfolio = load_portfolio_csv(_xlsx(tmp_path), {}, cash_overrides={"TASE125": 50000.0})
     assert portfolio.source_format == "meitav"
+    assert [h.symbol for h in portfolio.holdings_for("SP500")] == ["ANET.US", "WELL.US"]
     assert portfolio.cash_for("SP500") == pytest.approx(1000)
     assert portfolio.cash_for("TASE125") == pytest.approx(50000.0)   # agorot from the flag
     assert portfolio.account == "000000"
@@ -190,19 +217,54 @@ def test_loader_routes_meitav_and_cash(tmp_path, monkeypatch):
 
 
 def test_search_us_ticker_rules():
-    quotes = [
-        {"symbol": "MRK.DE", "quoteType": "EQUITY", "longname": "Merck & Co., Inc."},
-        {"symbol": "MRKX", "quoteType": "EQUITY", "longname": "Unrelated Holdings"},
-        {"symbol": "MRK", "quoteType": "EQUITY", "longname": "Merck & Co., Inc."},
+    rows = [
+        _us("MRK", "Merck KGaA", country="Germany", currency="EUR"),
+        _us("MRK.DE", "Merck & Co., Inc."),
+        _us("MRKX", "Unrelated Holdings"),
+        _us("MRK", "Merck & Co., Inc."),
     ]
-    match = search_us_ticker("Merck & Co Inc", search=lambda q: quotes)
+    match = search_us_ticker("Merck & Co Inc", adapter=FakeAdapter(search={"Merck": rows}))
     assert match.symbol == "MRK" and not match.is_fund
 
-    assert search_us_ticker("Merck & Co Inc", search=lambda q: []) is None
+    etf = search_us_ticker("Some Growth Etf Trust",
+                           adapter=FakeAdapter(search={"Some": [_us("SGX", "Some Growth ETF", kind="ETF")]}))
+    assert etf.is_fund
 
-    def boom(q):
-        raise RuntimeError("network")
-    assert search_us_ticker("Merck & Co Inc", search=boom) is None
+    assert search_us_ticker("Merck & Co Inc", adapter=FakeAdapter()) is None
+
+    from marketcore.sources.base import SourceUnavailable
+    assert search_us_ticker("Merck & Co Inc",
+                            adapter=FakeAdapter(error=SourceUnavailable("down"))) is None
+
+
+def test_core_prices_units_and_failures():
+    from marketcore.sources.base import SourceUnavailable
+
+    adapter = FakeAdapter(quotes={
+        "ESLT": {"name": "Elbit", "close": "2725.0", "currency": "ILS"},   # shekels -> x100
+        "NICE": {"name": "Nice", "close": "29590", "currency": "ILA"},     # agorot as is
+        "ONE": {"name": "One", "close": "79.37", "currency": "USD"},       # wrong currency
+    })
+    tase = fetch_core_prices(["ESLT.TA", "NICE.TA", "ONE.TA"], "TASE125", adapter=adapter)
+    assert tase["ESLT.TA"].price == pytest.approx(272500) and tase["ESLT.TA"].ok
+    assert tase["NICE.TA"].price == pytest.approx(29590)
+    assert not tase["ONE.TA"].ok
+    assert ("quote", {"symbol": "ESLT", "mic_code": "XTAE"}) in adapter.calls
+
+    us = fetch_core_prices(["NVDA.US"], "SP500",
+                           adapter=FakeAdapter(quotes={"NVDA": {"close": "141.22", "currency": "USD"}}))
+    assert us["NVDA.US"].price == pytest.approx(141.22)
+
+    down = fetch_core_prices(["NVDA.US"], "SP500", adapter=FakeAdapter(error=SourceUnavailable("x")))
+    assert not down["NVDA.US"].ok and down["NVDA.US"].price == 0
+
+
+def test_no_local_price_path_left():
+    """The rebalance CLI prices only through the core (no yfinance router, no file fallback)."""
+    text = (Path(__file__).parent.parent / "rebalance_fund.py").read_text(encoding="utf-8")
+    assert "fetch_core_prices" in text
+    assert "DataSourceRouter" not in text
+    assert "from rebalance.pricing" not in text
 
 
 def test_meitav_end_to_end_budget(tmp_path):

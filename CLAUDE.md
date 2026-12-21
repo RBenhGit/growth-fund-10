@@ -87,7 +87,7 @@ both indexes per invocation.
 
 ### Rebalancing a Real Portfolio Against the Fund
 ```bash
-# Calculate buy/sell orders from a holdings CSV (free — yfinance pricing, no credits)
+# Calculate buy/sell orders from a holdings CSV (prices through marketcore / Twelve Data)
 python rebalance_fund.py --portfolio portfolio.csv
 
 # One index only, or an explicit target quarter
@@ -762,8 +762,12 @@ Potential stocks have relaxed criteria:
 
 [rebalance_fund.py](rebalance_fund.py) answers the question the builder doesn't: *given what I
 actually hold plus my free cash, how many shares do I buy or sell to match the fund?* It reads a
-holdings CSV, prices everything live via yfinance (**free — no API credits**), and emits a
-per-index order list as a self-contained HTML report.
+holdings file, prices everything live **through the shared core** — marketcore's Twelve Data
+provider, `/quote`, key from the central keys file, ~1 credit per symbol — and emits a
+per-index order list as a self-contained HTML report
+([rebalance/core_market.py](rebalance/core_market.py)). There is no local or yfinance price path
+and no fallback: a price the core can't give stops that sleeve (exit 1). TASE quotes are asked
+with `mic_code=XTAE` and converted to agorot (`ILS` ×100, `ILA` as is; any other currency fails).
 
 **The two sleeves are computed completely independently — there is no FX conversion between them.**
 Each index's budget comes only from its own holdings and its own cash.
@@ -795,17 +799,19 @@ works) — detected by the columns `שם נייר` + `שער אחרון`. Parser
   a warning says so (e.g. a share that left trading) and `--ticker NUM=SYMBOL` includes it.
   A *general* Data Hub failure (no key, hub down) blocks the run instead of excluding anything.
 - **Foreign rows carry no ticker**, only the name and a Meitav-internal number. The ticker is
-  found live by name ([rebalance/us_ticker_search.py](rebalance/us_ticker_search.py), Yahoo
-  search through `yf.Search`, needs yfinance ≥ 0.2.51): only an EQUITY/fund result with a US
-  ticker (no exchange suffix) whose name contains the holding's first significant word is
+  found live by name through the core (Twelve Data `/symbol_search` via marketcore,
+  [rebalance/core_market.py](rebalance/core_market.py)): only a United States / USD listing
+  with no exchange suffix, of an equity type (Common Stock, REIT, depositary receipt) or a fund
+  type (ETF, …Fund → excluded), whose name contains the holding's first significant word is
   accepted. No match blocks the run with the exact `--ticker NUM=SYMBOL` to add. No table.
 - **Units**: `שער אחרון` of TASE rows is agorot, `שווי נוכחי במטבע הנייר` is shekels; USD rows
   are dollars.
 - **Cash**: the `דולר ארה"ב` row is the USD balance (`כמות נוכחית` = dollars) and becomes
   SP500 free cash; a shekel cash row, if present, becomes TASE125 free cash. The interactive
   cash prompt is skipped for Meitav files; `--cash-usd/--cash-ils` still add on top.
-- **Prices**: live as always. Some rows have `שער אחרון` = 0; the export price
-  (value ÷ quantity) is used only for a *held* symbol with no live price, with a warning.
+- **Prices**: from the core only. The export price (value ÷ quantity when `שער אחרון` = 0) is
+  never used to compute; it only triggers a warning when the core price is more than 20% away
+  from it (wrong units or a wrong match).
 - Account numbers and exports are personal data: `rebalance_*.html` and `*ACC_*.xlsx` are
   git-ignored, and the tests use made-up data only (`tests/test_meitav_export.py`).
 
@@ -864,7 +870,7 @@ delta_shares   = target_shares − held_shares                    # >0 BUY, <0 S
 A held symbol absent from the target gets `target_shares = 0` → full liquidation. The buffer lives
 in `config/settings.py` as `REBALANCE_CASH_BUFFER` (env-overridable, `--buffer` per run).
 
-**Always uses the freshly fetched price**, never the price stored in the fund markdown — that is a
+**Always uses the freshly fetched core price**, never the price stored in the fund markdown — that is a
 stale quarterly snapshot (Q3_2026 recorded `ESLT.TA = 219720`; live was `211190` days later).
 
 ### Things that will bite you
